@@ -20,6 +20,10 @@ pool.on('error', (err) => {
 // casing: TypeScript camelCase fields map to snake_case columns (must match drizzle.config.ts).
 export const db = drizzle({ client: pool, schema, casing: 'snake_case' });
 export type Db = typeof db;
+/** A transaction handle from db.transaction(...). */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+/** Functions that can run either standalone or inside a caller's transaction take this. */
+export type DbOrTx = Db | Tx;
 
 /** Runs `select 1`; true when the database answers. */
 export async function pingDatabase(): Promise<boolean> {

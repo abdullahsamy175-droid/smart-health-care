@@ -17,7 +17,7 @@ const key256 = z
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
 
   DATABASE_URL: z
@@ -33,6 +33,12 @@ const EnvSchema = z.object({
   // National ID protection (used from Step 2.3 on).
   NID_ENC_KEY: key256, // AES-256-GCM key
   NID_HMAC_KEY: key256, // HMAC-SHA256 key for the blind index
+
+  // Authentication and sessions (Step 2.4). Defaults follow the requirements (NFR 3.3.4).
+  ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
+  SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(240).default(30),
+  SESSION_ABSOLUTE_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+  BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

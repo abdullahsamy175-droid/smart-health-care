@@ -1,10 +1,62 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+
+/**
+ * Two projects:
+ *   unit         – *.test.ts, no database needed
+ *   integration  – *.int.test.ts, run one file at a time against a throwaway database
+ *                  (smart_healthcare_test) that is dropped, recreated and migrated each run.
+ *
+ * The test database lives on the same server as DATABASE_URL in backend/.env, or
+ * TEST_DATABASE_URL if set. Development data is never touched.
+ */
+if (!process.env.DATABASE_URL && existsSync('.env')) process.loadEnvFile('.env');
+const baseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+let testDatabaseUrl = '';
+if (baseUrl) {
+  const u = new URL(baseUrl);
+  if (!process.env.TEST_DATABASE_URL) u.pathname = '/smart_healthcare_test';
+  testDatabaseUrl = u.toString();
+}
+// Read by src/test/globalSetup.ts (runs in this process).
+process.env.SHC_TEST_DATABASE_URL = testDatabaseUrl;
+
+const testEnv = {
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
+  DATABASE_URL: testDatabaseUrl || 'postgresql://unset/unset',
+  // Fixed, test-only secrets. Never used outside tests.
+  JWT_SECRET: 'test-only-jwt-secret-0123456789abcdefghijklmnop',
+  EMERGENCY_SECRET: 'test-only-emergency-secret-0123456789abcdefgh',
+  NID_ENC_KEY: Buffer.alloc(32, 1).toString('base64'),
+  NID_HMAC_KEY: Buffer.alloc(32, 2).toString('base64'),
+  BCRYPT_COST: '4', // fast hashing in tests; production default is 12
+};
 
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
-    // Unit tests must not depend on backend/.env or a running database.
-    env: { NODE_ENV: 'test' },
+    env: testEnv,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.int.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'integration',
+          include: ['src/**/*.int.test.ts'],
+          globalSetup: ['src/test/globalSetup.ts'],
+          fileParallelism: false,
+          testTimeout: 20_000,
+          hookTimeout: 60_000,
+        },
+      },
+    ],
   },
 });

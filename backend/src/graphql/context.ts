@@ -1,22 +1,57 @@
 import { randomUUID } from 'node:crypto';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { Logger } from 'pino';
 import { db, type Db } from '../db/client.js';
 import { logger } from '../lib/logger.js';
+import { type AuthInfo, type RequestMeta, validateSession } from '../services/auth/sessions.js';
+import { verifyAccessToken } from '../services/auth/tokens.js';
+import { type AuthFailureReason, unauthenticated } from './errors.js';
 
-/** Per-request context available to every resolver. Auth fields arrive in Step 2.4. */
+/** Per-request context available to every resolver. */
 export interface GraphQLContext {
   requestId: string;
   db: Db;
   log: Logger;
+  req: Request;
+  res: Response;
+  meta: RequestMeta;
+  /** The signed-in user, or null. */
+  auth: AuthInfo | null;
+  /** Why `auth` is null when a token was sent (expired, idle, revoked...). */
+  authFailure: AuthFailureReason | null;
 }
 
-export async function buildContext({ req }: { req: Request }): Promise<GraphQLContext> {
+async function resolveAuth(req: Request): Promise<{ auth: AuthInfo | null; authFailure: AuthFailureReason | null }> {
+  const header = req.header('authorization');
+  if (!header) return { auth: null, authFailure: null };
+  const match = /^Bearer\s+(\S+)$/i.exec(header);
+  if (!match) return { auth: null, authFailure: 'INVALID_TOKEN' };
+
+  const verified = await verifyAccessToken(match[1]!);
+  if (!verified.ok) return { auth: null, authFailure: verified.reason };
+
+  const session = await validateSession(verified.claims);
+  return session.ok ? { auth: session.auth, authFailure: null } : { auth: null, authFailure: session.reason };
+}
+
+export async function buildContext({ req, res }: { req: Request; res: Response }): Promise<GraphQLContext> {
   const incoming = req.header('x-request-id');
   const requestId = incoming && /^[\w-]{1,64}$/.test(incoming) ? incoming : randomUUID();
+  const { auth, authFailure } = await resolveAuth(req);
   return {
     requestId,
     db,
-    log: logger.child({ requestId }),
+    log: logger.child({ requestId, userId: auth?.userId }),
+    req,
+    res,
+    meta: { ip: req.ip ?? null, userAgent: req.header('user-agent') ?? null, requestId },
+    auth,
+    authFailure,
   };
+}
+
+/** Use at the top of any resolver that needs a signed-in user. */
+export function requireAuth(ctx: GraphQLContext): AuthInfo {
+  if (!ctx.auth) throw unauthenticated(ctx.authFailure ?? 'MISSING_TOKEN');
+  return ctx.auth;
 }
