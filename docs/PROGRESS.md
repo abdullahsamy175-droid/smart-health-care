@@ -10,7 +10,7 @@
 - [x] 2.2 Schema and migrations (31 tables, 19 enums, 62 foreign keys; audit log UPDATE/DELETE/TRUNCATE blocked by trigger; verified 2026-12-16; see [DATA_MODEL.md](DATA_MODEL.md))
 - [x] 2.3 Crypto service (AES-256-GCM National ID encryption + HMAC-SHA256 blind index; 48 unit tests pass incl. round trip, wrong key, tampering; store/lookup/decrypt checked against Postgres; verified 2026-12-16)
 - [x] 2.4 Authentication and sessions (register, email code, login with lockout, rotating refresh cookie with reuse detection, 30-min idle timeout, logout / logout all; 31 integration tests on a throwaway test DB; verified 2026-12-16; see [AUTH.md](AUTH.md))
-- [ ] 2.5 RBAC and consent policy
+- [x] 2.5 RBAC and consent policy (role permission matrix + consent/break-glass engine with role caps; 199 tests pass, full matrix covered; verified 2026-12-16; see [PERMISSIONS.md](PERMISSIONS.md))
 - [ ] 2.6 Audit hash chain
 - [ ] 2.7 GraphQL modules and uploads
 - [ ] 2.8 Synthetic seed data

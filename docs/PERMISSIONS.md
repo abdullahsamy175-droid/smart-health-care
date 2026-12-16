@@ -1,0 +1,88 @@
+# Smart HealthCare – Permissions and Consent
+
+Two layers, both enforced on the server for every request. The UI may use `me.permissions` to
+show or hide buttons, but that is never what protects the data.
+
+Code: `backend/src/services/authz/permissions.ts` (layer 1) and `policy.ts` (layer 2).
+Tests: `permissions.test.ts`, `policy.test.ts` (full matrix) and `policy.int.test.ts` (database).
+Changing any table below means changing the code **and** the expected tables in the tests.
+
+## Layer 1 – What each role may do (RBAC)
+
+| Permission | Patient | Doctor | Hospital staff | Pharmacist | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|
+| `record:read_own` – read own record | ✓ | | | | |
+| `consent:manage_own` – grant / revoke access | ✓ | | | | |
+| `emergency_card:manage_own` – QR emergency card | ✓ | | | | |
+| `appointment:book_own` | ✓ | | | | |
+| `access_log:read_own` – who viewed my record | ✓ | | | | |
+| `ai:symptom_check` | ✓ | ✓ | | | |
+| `patient:search` – find by National ID | | ✓ | ✓ | | |
+| `patient:register` – intake without an account | | ✓ | ✓ | | |
+| `record:read_patient` – read others' records (layer 2 decides what) | | ✓ | ✓ | ✓ | |
+| `encounter:create` | | ✓ | ✓ | | |
+| `diagnosis:create` | | ✓ | | | |
+| `allergy:record` | | ✓ | | | |
+| `lab:order` | | ✓ | | | |
+| `lab:upload_result` | | ✓ | ✓ | | |
+| `prescription:create` / `prescription:cancel` | | ✓ | | | |
+| `appointment:manage` | | ✓ | ✓ | | |
+| `break_glass:invoke` – emergency access | | ✓ | | | |
+| `ai:interaction_check` | | ✓ | | ✓ | |
+| `prescription:view_by_code` / `prescription:dispense` | | | | ✓ | |
+| `user:manage`, `organization:manage` | | | | | ✓ |
+| `break_glass:review`, `audit:read`, `stats:read_anonymized` | | | | | ✓ |
+
+## Layer 2 – Which parts of which patient's record (consent policy)
+
+**decision = role cap ∩ (own record | active consent | active break-glass)**
+
+Record categories: `demographics`, `encounters`, `diagnoses`, `prescriptions`, `labs`,
+`allergies`, `chronic_conditions`, `documents`.
+
+### Role caps: the most a role can ever reach in someone else's record
+
+| Category | Doctor read | Doctor write | Hospital staff read / write | Pharmacist read | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|
+| demographics | ✓ | | ✓ | ✓ | |
+| encounters | ✓ | ✓ | ✓ | | |
+| diagnoses | ✓ | ✓ | | | |
+| prescriptions | ✓ | ✓ | | ✓ | |
+| labs | ✓ | ✓ | ✓ | | |
+| allergies | ✓ | ✓ | | | |
+| chronic_conditions | ✓ | ✓ | | | |
+| documents | ✓ | ✓ | ✓ | | |
+
+Pharmacists write nothing in the record; dispensing is a separate action on the prescription the
+patient presents. Admins see no patient data at all (report §1.4); they manage accounts and review
+audit logs and break-glass events.
+
+### Where access comes from
+
+| Basis | Who | Scope | Ends when |
+|---|---|---|---|
+| **Own record** | The patient | Read everything; write only `demographics` | — |
+| **Consent** | A doctor, a hospital (covers its affiliated doctors and its staff) or a pharmacy | The categories the patient chose, cut down to the role cap | Revoked, expired, or `status` not `active` |
+| **Break-glass** | The doctor who opened it, for that patient only | Everything in the doctor's cap, read and write | Its `expires_at` |
+
+- Consent can never widen a role: a pharmacy given `diagnoses` still cannot read diagnoses.
+- Revoking a consent takes effect on the next request.
+- Break-glass requires a reason (at least 10 characters), is time-limited, is always audited (Step 2.6) and reviewed by an admin.
+- Time windows are checked against the database clock.
+
+### Denial reasons (`extensions.reason` on `FORBIDDEN`)
+
+| Reason | Meaning |
+|---|---|
+| `ROLE_NOT_PERMITTED` | The role can never reach this category (or this action) |
+| `NOT_OWN_RECORD` | A patient asked for someone else's record |
+| `NO_CONSENT` | The role could, but the patient has not given this user access |
+
+## Open decisions
+
+- **Pharmacists and allergies.** Following report §3.3.4, pharmacists see prescriptions only. The
+  drug–allergy check at dispensing can run on the server without showing the allergy list.
+  If pharmacists should see allergies directly, add `allergies` to their read cap.
+- **Records a provider created itself.** At present, even the hospital that recorded a visit needs
+  the patient's consent to read it back through the platform. Step 2.7 may add an "own records"
+  rule for patients who have no account yet and so cannot give consent.

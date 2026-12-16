@@ -24,7 +24,7 @@ const LOGIN = /* GraphQL */ `
 const REFRESH = `mutation { refreshSession { accessToken user { id } } }`;
 const LOGOUT = `mutation { logout }`;
 const LOGOUT_ALL = `mutation { logoutAllSessions }`;
-const ME = `query { me { id email fullName role status emailVerified } }`;
+const ME = `query { me { id email fullName role status emailVerified permissions } }`;
 
 // ── Synthetic test data ───────────────────────────────────────────────────
 const PASSWORD = 'correct-horse-42';
@@ -147,6 +147,8 @@ describe('verifyEmail / resendVerificationCode', () => {
 
     const me = await api.gql(ME, {}, { token: r.data!.verifyEmail.accessToken });
     expect(me.data!.me.email).toBe(email);
+    expect(me.data!.me.permissions).toContain('record:read_own');
+    expect(me.data!.me.permissions).not.toContain('record:read_patient');
   });
 
   it('counts wrong codes and locks the code after 5 attempts, even for the right code', async () => {

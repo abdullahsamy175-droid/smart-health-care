@@ -1,6 +1,7 @@
 import * as authService from '../../services/auth/service.js';
 import type { IssuedSession, RegisterPatientInput } from '../../services/auth/service.js';
 import type { UserRow } from '../../services/auth/sessions.js';
+import { permissionsFor } from '../../services/authz/permissions.js';
 import { type GraphQLContext, requireAuth } from '../context.js';
 import { clearRefreshCookie, readCookie, REFRESH_COOKIE, setRefreshCookie } from '../cookies.js';
 import { unauthenticated } from '../errors.js';
@@ -29,6 +30,8 @@ export const authTypeDefs = /* GraphQL */ `
     status: AccountStatus!
     emailVerified: Boolean!
     createdAt: String!
+    "What this user's role allows (for showing or hiding UI). The server still checks every request."
+    permissions: [String!]!
   }
 
   """
@@ -89,6 +92,7 @@ const toUser = (u: UserRow) => ({
   status: u.status,
   emailVerified: u.emailVerifiedAt !== null,
   createdAt: u.createdAt.toISOString(),
+  permissions: permissionsFor(u.role),
 });
 
 function respondWithSession(ctx: GraphQLContext, issued: IssuedSession) {
