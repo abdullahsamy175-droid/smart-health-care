@@ -17,7 +17,8 @@ pool.on('error', (err) => {
   logger.error({ err }, 'PostgreSQL pool error');
 });
 
-export const db = drizzle({ client: pool, schema });
+// casing: TypeScript camelCase fields map to snake_case columns (must match drizzle.config.ts).
+export const db = drizzle({ client: pool, schema, casing: 'snake_case' });
 export type Db = typeof db;
 
 /** Runs `select 1`; true when the database answers. */

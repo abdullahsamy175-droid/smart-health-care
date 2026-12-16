@@ -1,2 +1,9 @@
-// Drizzle table definitions are added here in Step 2.2 (schema and migrations).
-export {};
+export * from './enums.js';
+export * from './identity.js';
+export * from './organizations.js';
+export * from './patients.js';
+export * from './clinical.js';
+export * from './prescriptions.js';
+export * from './access.js';
+export * from './engagement.js';
+export * from './audit.js';

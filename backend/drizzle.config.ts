@@ -15,6 +15,8 @@ export default defineConfig({
   schema: './src/db/schema/index.ts',
   out: './drizzle',
   dbCredentials: { url },
+  casing: 'snake_case',
+  migrations: { table: '__drizzle_migrations', schema: 'public' },
   strict: true,
   verbose: true,
 });

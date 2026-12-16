@@ -33,6 +33,7 @@ docker exec -it smart-healthcare-db psql -U postgres -d smart_healthcare -c "sel
 cd backend
 copy .env.example .env   # then fill in DATABASE_URL and the secrets
 npm install
+npm run db:migrate       # creates all tables (safe to re-run)
 npm run dev
 ```
 
@@ -51,7 +52,7 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm run dev` | Start with reload on save |
 | `npm run typecheck` | TypeScript check |
 | `npm run build` / `npm start` | Compile to `dist/` and run it |
-| `npm run db:generate` / `db:migrate` | Create / apply SQL migrations (from Step 2.2) |
+| `npm run db:generate` / `db:migrate` | Create a migration from schema changes / apply pending migrations |
 | `npm run db:studio` | Browse the database |
 | `npm test` | Tests (from Step 2.3) |
 
