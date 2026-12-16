@@ -1,0 +1,54 @@
+import { existsSync } from 'node:fs';
+import { z } from 'zod';
+
+// Load backend/.env if present (Node 22 built-in; no dotenv dependency).
+// Real environment variables always win over the file.
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+
+/** A base64 string that decodes to exactly 32 bytes (a 256-bit key). */
+const key256 = z
+  .string()
+  .refine((v) => Buffer.from(v, 'base64').length === 32, {
+    message: 'must be base64 that decodes to exactly 32 bytes',
+  });
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
+
+  DATABASE_URL: z
+    .string()
+    .refine((v) => v.startsWith('postgres://') || v.startsWith('postgresql://'), {
+      message: 'must be a postgres:// or postgresql:// URL',
+    }),
+
+  // Signing secrets (used from Step 2.4 on).
+  JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  EMERGENCY_SECRET: z.string().min(32, 'must be at least 32 characters'),
+
+  // National ID protection (used from Step 2.3 on).
+  NID_ENC_KEY: key256, // AES-256-GCM key
+  NID_HMAC_KEY: key256, // HMAC-SHA256 key for the blind index
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+function loadEnv(): Env {
+  const parsed = EnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    // Print only variable names and reasons, never values.
+    const problems = parsed.error.issues
+      .map((i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`)
+      .join('\n');
+    console.error(`Invalid environment configuration (check backend/.env):\n${problems}`);
+    process.exit(1);
+  }
+  return parsed.data;
+}
+
+export const env = loadEnv();
+export const isProduction = env.NODE_ENV === 'production';
