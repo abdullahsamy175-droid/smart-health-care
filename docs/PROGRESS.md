@@ -21,7 +21,10 @@
   - `npm run admin:create` creates the first admin of a real installation; that person sets their own password with a one-time code.
   - Fixed an intermittent access refusal found while testing the seed: a backwards step of the database clock could briefly hide a consent created a moment earlier.
   - 263 tests pass on three runs; the seed test passed 10 runs in a row.
-- [ ] 2.9 Automated tests
+- [x] 2.9 Automated tests. Verified 2026-12-19; see [TESTING.md](TESTING.md).
+  - 271 tests pass on three full runs; coverage is 92.7% of lines and 80.2% of branches.
+  - New tests cover hospital membership changing a doctor's access, account reactivation, user and audit search, notifications, and the three commands' exit codes.
+  - GitHub Actions (`.github/workflows/backend.yml`) runs typecheck, build, a migration drift check, migrations and all tests with a coverage floor on a fresh PostgreSQL. It runs for the first time on the next push.
 
 ### Notes
 - Apollo Server 6 (current) requires Node 22.18+, so the backend targets Node 22+ instead of Node 20.
@@ -33,6 +36,8 @@
 - Prescription safety rules are deterministic for now: drug allergy, duplicate in the prescription, and already on an active prescription. Drug–drug interactions need a data source and come with the AI phase.
 - Uploaded files are on local disk (`backend/uploads`, which git ignores) until deployment (Phase 7).
 - Deferred to their phases: appointments, the emergency QR card, AI features, anonymised statistics.
+
+**Phase 2 (backend) is complete.**
 
 ## Phases 3–8
 - [ ] Frontend

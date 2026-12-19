@@ -135,6 +135,59 @@ describe('staff accounts', () => {
   });
 });
 
+describe('accounts and hospital membership', () => {
+  const STATUS = `mutation($u: ID!, $s: SettableAccountStatus!) { setUserStatus(userId: $u, status: $s) { status } }`;
+  const LOGIN = `mutation($e: String!) { login(email: $e, password: "synthetic-pass-123") { accessToken } }`;
+
+  it('a suspended account can be reactivated; a never-activated one cannot be forced active', async () => {
+    await api.gql(STATUS, { u: w.docB.userId, s: 'suspended' }, { token: w.admin.token });
+    expect(firstErrorCode(await api.gql(LOGIN, { e: w.docB.email }))).toBeDefined();
+    expect((await api.gql(STATUS, { u: w.docB.userId, s: 'active' }, { token: w.admin.token })).data!.setUserStatus.status).toBe('active');
+    expect((await api.gql(LOGIN, { e: w.docB.email })).errors).toBeUndefined();
+
+    const invited = await api.gql(CREATE_STAFF, { i: { role: 'pharmacist', email: 'new.pharm@example.test', fullName: 'New Pharmacist', pharmacyId: w.pharmacyId } }, { token: w.admin.token });
+    const forced = await api.gql(STATUS, { u: invited.data!.createStaffAccount.id, s: 'active' }, { token: w.admin.token });
+    expect(firstErrorCode(forced)).toBe('CONFLICT');
+    expect(firstErrorCode(await api.gql(STATUS, { u: '00000000-0000-4000-8000-000000000000', s: 'suspended' }, { token: w.admin.token }))).toBe('NOT_FOUND');
+    expect(firstErrorCode(await api.gql(STATUS, { u: w.patient1.userId, s: 'suspended' }, { token: w.docA.token }))).toBe('FORBIDDEN');
+  });
+
+  it('adding a doctor to a hospital gives them that hospital’s consents at once; removing takes them away', async () => {
+    const share = await api.gql(`mutation($i: GrantConsentInput!) { grantConsent(input: $i) { id } }`, { i: { granteeType: 'hospital', granteeId: w.hospitalId, scopes: ['diagnoses'] } }, { token: w.patient1.token });
+    expect(share.errors).toBeUndefined();
+    const READ = `query($p: ID!) { patientRecord(patientId: $p) { accessibleSections } }`;
+    expect((await api.gql(READ, { p: w.p1 }, { token: w.docB.token })).data!.patientRecord.accessibleSections).toEqual([]);
+
+    const MEMBER = (op: string) => `mutation($d: ID!, $h: ID!) { ${op}(doctorId: $d, hospitalId: $h) }`;
+    expect((await api.gql(MEMBER('addDoctorToHospital'), { d: w.doctorBId, h: w.hospitalId }, { token: w.admin.token })).data!.addDoctorToHospital).toBe(true);
+    // Same token: the profile is read on every request, so the change applies immediately.
+    expect((await api.gql(READ, { p: w.p1 }, { token: w.docB.token })).data!.patientRecord.accessibleSections).toEqual(['diagnoses']);
+    expect((await api.gql(MEMBER('addDoctorToHospital'), { d: w.doctorBId, h: w.hospitalId }, { token: w.admin.token })).data!.addDoctorToHospital).toBe(true); // idempotent
+
+    expect((await api.gql(MEMBER('removeDoctorFromHospital'), { d: w.doctorBId, h: w.hospitalId }, { token: w.admin.token })).data!.removeDoctorFromHospital).toBe(true);
+    expect((await api.gql(READ, { p: w.p1 }, { token: w.docB.token })).data!.patientRecord.accessibleSections).toEqual([]);
+    expect((await api.gql(MEMBER('removeDoctorFromHospital'), { d: w.doctorBId, h: w.hospitalId }, { token: w.admin.token })).data!.removeDoctorFromHospital).toBe(false);
+
+    expect(firstErrorCode(await api.gql(MEMBER('addDoctorToHospital'), { d: '00000000-0000-4000-8000-000000000000', h: w.hospitalId }, { token: w.admin.token }))).toBe('NOT_FOUND');
+    expect(firstErrorCode(await api.gql(MEMBER('addDoctorToHospital'), { d: w.doctorBId, h: '00000000-0000-4000-8000-000000000000' }, { token: w.admin.token }))).toBe('NOT_FOUND');
+    expect(firstErrorCode(await api.gql(MEMBER('addDoctorToHospital'), { d: w.doctorBId, h: w.hospitalId }, { token: w.docA.token }))).toBe('FORBIDDEN');
+    const changes = await api.gql(`{ auditEvents(filter: { action: "update" }) { entityType details } }`, {}, { token: w.admin.token });
+    expect(changes.data!.auditEvents.filter((e: { entityType: string }) => e.entityType === 'doctor').map((e: { details: { event: string } }) => e.details.event)).toEqual(['hospital_removed', 'hospital_added', 'hospital_added']);
+  });
+
+  it('user search matches name or email, and treats % and _ literally', async () => {
+    const find = async (search: string, extra = '') =>
+      (await api.gql(`query($s: String) { users(filter: { search: $s ${extra} }) { fullName } }`, { s: search }, { token: w.admin.token })).data!.users.map((u: { fullName: string }) => u.fullName);
+    expect(await find('amal')).toEqual(['Dr Amal Hassan']);
+    expect(await find('MONA.RECORDS')).toEqual(['Mona Records']); // email, any case
+    expect(await find('%')).toEqual([]);
+    expect(await find('_')).toEqual([]);
+    expect(await find('', ', role: patient')).toEqual(['Sara Ali', 'Youssef Adel']);
+    expect(await find('', ', role: doctor, limit: 1')).toEqual(['Dr Amal Hassan']);
+    expect(await find('', ', role: doctor, limit: 1, offset: 1')).toEqual(['Dr Karim Fathy']);
+  });
+});
+
 describe('audit trail', () => {
   it('admins can search it, everything above is in the chain, and the chain is intact', async () => {
     await api.gql(`mutation { createHospital(input: { name: "Audit Hospital", licenseNumber: "H-AUD", governorate: "Cairo", city: "Cairo" }) { id } }`, {}, { token: w.admin.token });
@@ -142,5 +195,39 @@ describe('audit trail', () => {
     expect(r.data!.auditEvents).toEqual([{ action: 'create', entityType: 'hospital', details: { name: 'Audit Hospital' } }]);
     expect(firstErrorCode(await api.gql(`{ auditEvents { id } }`, {}, { token: w.docA.token }))).toBe('FORBIDDEN');
     expect((await verifyAuditChain()).valid).toBe(true);
+  });
+
+  it('filters by patient and by time window, and rejects a malformed date', async () => {
+    await api.gql(`mutation($i: GrantConsentInput!) { grantConsent(input: $i) { id } }`, { i: { granteeType: 'doctor', granteeId: w.doctorAId, scopes: ['diagnoses'] } }, { token: w.patient1.token });
+    const byPatient = await api.gql(`query($p: ID!) { auditEvents(filter: { patientId: $p }) { action } }`, { p: w.p1 }, { token: w.admin.token });
+    expect(byPatient.data!.auditEvents).toEqual([{ action: 'consent_granted' }]);
+    const future = await api.gql(`{ auditEvents(filter: { from: "2999-01-01T00:00:00Z" }) { id } }`, {}, { token: w.admin.token });
+    expect(future.data!.auditEvents).toEqual([]);
+    const past = await api.gql(`{ auditEvents(filter: { to: "2000-01-01T00:00:00Z" }) { id } }`, {}, { token: w.admin.token });
+    expect(past.data!.auditEvents).toEqual([]);
+    const bad = await api.gql(`{ auditEvents(filter: { from: "next tuesday" }) { id } }`, {}, { token: w.admin.token });
+    expect(bad.errors?.[0]?.message).toMatch(/ISO-8601/);
+    const badVar = await api.gql(`query($f: DateTime) { auditEvents(filter: { from: $f }) { id } }`, { f: 'yesterday' }, { token: w.admin.token });
+    expect(badVar.errors?.[0]?.message).toMatch(/ISO-8601/);
+  });
+});
+
+describe('notifications', () => {
+  it('a user marks only their own notifications read', async () => {
+    await api.gql(`mutation($i: GrantConsentInput!) { grantConsent(input: $i) { id } }`, { i: { granteeType: 'doctor', granteeId: w.doctorAId, scopes: ['diagnoses'] } }, { token: w.patient1.token });
+    await api.gql(`mutation($i: GrantConsentInput!) { grantConsent(input: $i) { id } }`, { i: { granteeType: 'doctor', granteeId: w.doctorBId, scopes: ['diagnoses'] } }, { token: w.patient1.token });
+    const LIST = `{ myNotifications { id readAt } }`;
+    const [mine] = (await api.gql(LIST, {}, { token: w.docA.token })).data!.myNotifications as Array<{ id: string; readAt: string | null }>;
+    const [theirs] = (await api.gql(LIST, {}, { token: w.docB.token })).data!.myNotifications as Array<{ id: string }>;
+    expect(mine!.readAt).toBeNull();
+
+    const MARK = `mutation($ids: [ID!]!) { markNotificationsRead(ids: $ids) }`;
+    expect((await api.gql(MARK, { ids: [mine!.id, theirs!.id] }, { token: w.docA.token })).data!.markNotificationsRead).toBe(1);
+    expect((await api.gql(MARK, { ids: [mine!.id] }, { token: w.docA.token })).data!.markNotificationsRead).toBe(0); // already read
+    expect((await api.gql(MARK, { ids: [] }, { token: w.docA.token })).data!.markNotificationsRead).toBe(0);
+    expect((await api.gql(LIST, {}, { token: w.docA.token })).data!.myNotifications[0].readAt).not.toBeNull();
+    expect((await api.gql(LIST, {}, { token: w.docB.token })).data!.myNotifications[0].readAt).toBeNull();
+    const unread = await api.gql(`{ myNotifications(unreadOnly: true) { id } }`, {}, { token: w.docA.token });
+    expect(unread.data!.myNotifications).toEqual([]);
   });
 });

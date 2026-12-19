@@ -41,6 +41,15 @@ export default defineConfig({
   test: {
     environment: 'node',
     env: testEnv,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/test/**', 'src/server.ts', 'src/db/schema/**'],
+      reporter: ['text-summary', 'html', 'json-summary'],
+      reportsDirectory: 'coverage',
+      // A floor, not a goal: CI fails if coverage drops below today's level.
+      thresholds: { lines: 90, statements: 88, functions: 94, branches: 78 },
+    },
     projects: [
       {
         extends: true,

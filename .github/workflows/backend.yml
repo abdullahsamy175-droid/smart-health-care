@@ -1,0 +1,84 @@
+# Backend checks on every push and pull request that touches the backend.
+# Tests run against a throwaway PostgreSQL 17 service; no real data or secrets are involved
+# (tests use fixed test-only keys from backend/vitest.config.ts).
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: smart_healthcare
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # CI-only database on the service container. Integration tests use smart_healthcare_test on it.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smart_healthcare
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Migrations match the schema
+        run: |
+          npx drizzle-kit generate --name ci_drift_check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::The schema changed without a migration. Run npm run db:generate and commit the result."
+            git status --porcelain drizzle
+            exit 1
+          fi
+
+      - name: Migrations apply to an empty database
+        run: npm run db:migrate
+
+      - name: Tests with coverage
+        run: npm run test:coverage
+
+      - name: Coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: backend/coverage/
+          if-no-files-found: ignore
+          retention-days: 14

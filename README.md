@@ -60,8 +60,9 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm run audit:verify` | Check the audit log's hash chain for tampering |
 | `npm test` | All tests (needs the Postgres container running) |
 | `npm run test:unit` / `test:integration` | Only unit tests / only database tests |
+| `npm run test:coverage` | All tests plus a coverage report (`backend/coverage/index.html`) |
 
-Integration tests use a separate database, `smart_healthcare_test`, which is dropped, recreated and migrated on every run. Your development data is never touched.
+Integration tests use a separate database, `smart_healthcare_test`, which is dropped, recreated and migrated on every run. Your development data is never touched. GitHub Actions runs the same checks on every push; see [docs/TESTING.md](docs/TESTING.md).
 
 The API is described in [docs/API.md](docs/API.md); sign-in details in [docs/AUTH.md](docs/AUTH.md); roles and consent in [docs/PERMISSIONS.md](docs/PERMISSIONS.md); the audit log in [docs/AUDIT.md](docs/AUDIT.md). In development, the email verification code is printed in the server log.
 
