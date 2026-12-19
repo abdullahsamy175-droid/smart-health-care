@@ -54,12 +54,13 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm run build` / `npm start` | Compile to `dist/` and run it |
 | `npm run db:generate` / `db:migrate` | Create a migration from schema changes / apply pending migrations |
 | `npm run db:studio` | Browse the database |
+| `npm run audit:verify` | Check the audit log's hash chain for tampering |
 | `npm test` | All tests (needs the Postgres container running) |
 | `npm run test:unit` / `test:integration` | Only unit tests / only database tests |
 
 Integration tests use a separate database, `smart_healthcare_test`, which is dropped, recreated and migrated on every run. Your development data is never touched.
 
-Sign-in details for the frontend are in [docs/AUTH.md](docs/AUTH.md). In development, the email verification code is printed in the server log.
+The API is described in [docs/API.md](docs/API.md); sign-in details in [docs/AUTH.md](docs/AUTH.md); roles and consent in [docs/PERMISSIONS.md](docs/PERMISSIONS.md); the audit log in [docs/AUDIT.md](docs/AUDIT.md). In development, the email verification code is printed in the server log.
 
 ## Data rules
 

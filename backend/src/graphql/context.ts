@@ -5,8 +5,9 @@ import { db, type Db } from '../db/client.js';
 import { logger } from '../lib/logger.js';
 import { type AuthInfo, type RequestMeta, validateSession } from '../services/auth/sessions.js';
 import { verifyAccessToken } from '../services/auth/tokens.js';
-import { type Permission, requirePermission } from '../services/authz/permissions.js';
+import { can, type Permission, requirePermission } from '../services/authz/permissions.js';
 import { type ActorProfile, loadActorProfile } from '../services/authz/policy.js';
+import type { Caller } from '../services/shared/caller.js';
 import { type AuthFailureReason, unauthenticated } from './errors.js';
 
 /** Per-request context available to every resolver. */
@@ -25,7 +26,7 @@ export interface GraphQLContext {
   actor(): Promise<ActorProfile>;
 }
 
-async function resolveAuth(req: Request): Promise<{ auth: AuthInfo | null; authFailure: AuthFailureReason | null }> {
+export async function resolveAuth(req: Request): Promise<{ auth: AuthInfo | null; authFailure: AuthFailureReason | null }> {
   const header = req.header('authorization');
   if (!header) return { auth: null, authFailure: null };
   const match = /^Bearer\s+(\S+)$/i.exec(header);
@@ -71,4 +72,14 @@ export function requireRole(ctx: GraphQLContext, permission: Permission): AuthIn
   const auth = requireAuth(ctx);
   requirePermission(auth, permission);
   return auth;
+}
+
+/**
+ * Signed in, role has the permission, and the actor profile loaded: what every service needs.
+ * Pass several permissions to accept any one of them.
+ */
+export async function caller(ctx: GraphQLContext, ...anyOf: Permission[]): Promise<Caller> {
+  const auth = requireAuth(ctx);
+  if (anyOf.length > 0 && !anyOf.some((p) => can(auth.role, p))) requirePermission(auth, anyOf[0]!);
+  return { actor: await ctx.actor(), meta: ctx.meta };
 }

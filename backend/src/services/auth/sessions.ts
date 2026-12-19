@@ -89,6 +89,8 @@ export async function validateSession(
   const { session, user } = row;
   const now = Date.now();
 
+  // Account status first, so a suspended user is told why rather than just "session revoked".
+  if (user.status !== 'active') return { ok: false, reason: 'ACCOUNT_DISABLED' };
   if (session.revokedAt) return { ok: false, reason: 'SESSION_REVOKED' };
   if (session.expiresAt.getTime() <= now) {
     await revoke(db, session.id, 'expired');
@@ -98,7 +100,6 @@ export async function validateSession(
     await revoke(db, session.id, 'idle_timeout');
     return { ok: false, reason: 'SESSION_IDLE_TIMEOUT' };
   }
-  if (user.status !== 'active') return { ok: false, reason: 'ACCOUNT_DISABLED' };
 
   if (now - session.lastActivityAt.getTime() > ACTIVITY_WRITE_INTERVAL_MS) {
     await db.update(sessions).set({ lastActivityAt: new Date(now) }).where(eq(sessions.id, session.id));

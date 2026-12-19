@@ -1,0 +1,2 @@
+ALTER TABLE "files" ADD COLUMN "category" "record_category" DEFAULT 'documents' NOT NULL;--> statement-breakpoint
+ALTER TABLE "files" ADD CONSTRAINT "files_category_allowed" CHECK ("files"."category" IN ('labs', 'documents'));

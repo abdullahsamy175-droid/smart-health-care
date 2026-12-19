@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigint, check, index, numeric, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, timestamps, tstz } from './_shared.js';
-import { diagnosisStatus, encounterType, labReportStatus, labResultFlag } from './enums.js';
+import { diagnosisStatus, encounterType, labReportStatus, labResultFlag, recordCategory } from './enums.js';
 import { users } from './identity.js';
 import { departments, doctors, hospitals } from './organizations.js';
 import { patients } from './patients.js';
@@ -16,6 +16,8 @@ export const files = pgTable(
     mimeType: text().notNull(),
     sizeBytes: bigint({ mode: 'number' }).notNull(),
     sha256: text().notNull(),
+    /** Which part of the record the file belongs to; access follows that category. */
+    category: recordCategory().notNull().default('documents'),
     patientId: uuid().references(() => patients.id, { onDelete: 'restrict' }),
     uploadedBy: uuid()
       .notNull()
@@ -26,6 +28,7 @@ export const files = pgTable(
     uniqueIndex('files_storage_key_uq').on(t.storageKey),
     index('files_patient_idx').on(t.patientId),
     check('files_size_nonneg', sql`${t.sizeBytes} >= 0`),
+    check('files_category_allowed', sql`${t.category} IN ('labs', 'documents')`),
   ],
 );
 

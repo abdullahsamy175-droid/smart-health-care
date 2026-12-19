@@ -1,7 +1,7 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client.js';
-import { patients, users } from '../../db/schema/index.js';
+import { patients, sessions, users } from '../../db/schema/index.js';
 import { AppError, badInput, unauthenticated } from '../../graphql/errors.js';
 import { logger } from '../../lib/logger.js';
 import { recordAudit } from '../audit/index.js';
@@ -205,10 +205,34 @@ const INVALID_CODE_MESSAGE = 'That code is not valid. Check it and try again.';
 
 export async function verifyEmail(emailInput: string, code: string, meta: RequestMeta): Promise<IssuedSession> {
   const user = await findUserByEmail(emailInput);
-  if (!user || user.status !== 'pending_verification') {
+  // Staff accounts are activated with activateAccount, which also sets their password.
+  if (!user || user.status !== 'pending_verification' || user.role !== 'patient') {
     throw new AppError('INVALID_CODE', INVALID_CODE_MESSAGE);
   }
+  return confirmCodeAndSignIn(user, code, meta, null);
+}
 
+/**
+ * Staff invited by an admin: confirms the emailed code, sets the person's own password,
+ * activates the account and signs in.
+ */
+export async function activateAccount(emailInput: string, code: string, password: string, meta: RequestMeta): Promise<IssuedSession> {
+  const problem = passwordProblem(password);
+  if (problem) throw badInput(problem, 'password');
+  const user = await findUserByEmail(emailInput);
+  if (!user || user.status !== 'pending_verification' || user.role === 'patient') {
+    await burnPasswordCheck(password); // same timing whether or not the account exists
+    throw new AppError('INVALID_CODE', INVALID_CODE_MESSAGE);
+  }
+  return confirmCodeAndSignIn(user, code, meta, await hashPassword(password));
+}
+
+async function confirmCodeAndSignIn(
+  user: UserRow,
+  code: string,
+  meta: RequestMeta,
+  newPasswordHash: string | null,
+): Promise<IssuedSession> {
   // The check commits (so wrong guesses are counted) before we decide what to throw.
   const result = await db.transaction(async (tx) => {
     const check = await checkOtp(tx, user.id, 'email_verification', code.trim());
@@ -217,7 +241,7 @@ export async function verifyEmail(emailInput: string, code: string, meta: Reques
     const now = new Date();
     const [activated] = await tx
       .update(users)
-      .set({ status: 'active', emailVerifiedAt: now, lastLoginAt: now })
+      .set({ status: 'active', emailVerifiedAt: now, lastLoginAt: now, ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}) })
       .where(eq(users.id, user.id))
       .returning();
     if (!activated) throw new Error('User disappeared during verification');
@@ -229,7 +253,7 @@ export async function verifyEmail(emailInput: string, code: string, meta: Reques
       actorUserId: user.id,
       actorRole: user.role,
       ...meta,
-      details: { method: 'email_verification' },
+      details: { method: newPasswordHash ? 'account_activation' : 'email_verification' },
     });
     return { check, issued: { user: activated, session, refreshToken } };
   });
@@ -386,4 +410,36 @@ export async function logoutAll(auth: AuthInfo, meta: RequestMeta): Promise<numb
 export async function getUser(userId: string): Promise<UserRow | undefined> {
   const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   return user;
+}
+
+/** Changes the password after checking the current one; signs out every other session. */
+export async function changePassword(auth: AuthInfo, currentPassword: string, newPassword: string, meta: RequestMeta) {
+  const problem = passwordProblem(newPassword);
+  if (problem) throw badInput(problem, 'newPassword');
+  const user = await getUser(auth.userId);
+  if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) {
+    throw new AppError('INVALID_CREDENTIALS', 'Your current password is not correct.');
+  }
+  if (await verifyPassword(newPassword, user.passwordHash)) {
+    throw badInput('Choose a password different from your current one.', 'newPassword');
+  }
+  const passwordHash = await hashPassword(newPassword);
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+    const others = await tx
+      .update(sessions)
+      .set({ revokedAt: new Date(), revokeReason: 'password_changed' })
+      .where(and(eq(sessions.userId, user.id), ne(sessions.id, auth.sessionId), isNull(sessions.revokedAt)))
+      .returning({ id: sessions.id });
+    await recordAudit(tx, {
+      action: 'update',
+      entityType: 'user',
+      entityId: user.id,
+      actorUserId: user.id,
+      actorRole: user.role,
+      ...meta,
+      details: { event: 'password_changed', otherSessionsRevoked: others.length },
+    });
+  });
+  return true;
 }

@@ -81,10 +81,17 @@ export const authTypeDefs = /* GraphQL */ `
     logout: Boolean!
     "Ends every session of the signed-in user (all devices)."
     logoutAllSessions: Boolean!
+    """
+    For staff invited by an admin: confirms the emailed code, sets your own password and signs in.
+    A new code can be requested with resendVerificationCode.
+    """
+    activateAccount(email: String!, code: String!, password: String!): AuthPayload!
+    "Checks the current password, sets a new one and signs out every other session."
+    changePassword(currentPassword: String!, newPassword: String!): Boolean!
   }
 `;
 
-const toUser = (u: UserRow) => ({
+export const toUser = (u: UserRow) => ({
   id: u.id,
   email: u.email,
   fullName: u.fullName,
@@ -139,6 +146,12 @@ export const authResolvers = {
       clearRefreshCookie(ctx.res);
       return true;
     },
+
+    activateAccount: async (_: unknown, a: { email: string; code: string; password: string }, ctx: GraphQLContext) =>
+      respondWithSession(ctx, await authService.activateAccount(a.email, a.code, a.password, ctx.meta)),
+
+    changePassword: (_: unknown, a: { currentPassword: string; newPassword: string }, ctx: GraphQLContext) =>
+      authService.changePassword(requireAuth(ctx), a.currentPassword, a.newPassword, ctx.meta),
 
     logoutAllSessions: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       const auth = requireAuth(ctx);

@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   'encounter:create',
   'diagnosis:create',
   'allergy:record',
+  'condition:record', // chronic conditions
   'lab:order',
   'lab:upload_result',
   // Prescriptions
@@ -63,6 +64,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'encounter:create',
     'diagnosis:create',
     'allergy:record',
+    'condition:record',
     'lab:order',
     'lab:upload_result',
     'prescription:create',

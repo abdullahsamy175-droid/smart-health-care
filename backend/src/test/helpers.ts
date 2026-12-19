@@ -56,9 +56,23 @@ export async function startTestServer(): Promise<TestServer> {
   };
 }
 
-/** Empties every table except the append-only audit log (which the trigger protects). */
+/** Empties every table and restarts the audit chain from genesis. */
 export async function resetDatabase(): Promise<void> {
   await db.execute(sql`TRUNCATE users, patients, hospitals, pharmacies, medications RESTART IDENTITY CASCADE`);
+  await asSuperuserBypassingAuditTriggers(sql`TRUNCATE audit_logs RESTART IDENTITY`);
+  await db.execute(sql`UPDATE audit_chain_head SET last_audit_id = NULL, last_hash = repeat('0', 64) WHERE id = 1`);
+}
+
+/**
+ * TEST ONLY. Runs SQL with the audit_logs protection triggers switched off, exactly as a
+ * database superuser attacker could. Used to reset between tests and to simulate tampering.
+ */
+export async function asSuperuserBypassingAuditTriggers(statement: ReturnType<typeof sql>): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`ALTER TABLE audit_logs DISABLE TRIGGER USER`);
+    await tx.execute(statement);
+    await tx.execute(sql`ALTER TABLE audit_logs ENABLE TRIGGER USER`);
+  });
 }
 
 export const firstErrorCode = (r: GqlResult) => r.errors?.[0]?.extensions?.code;

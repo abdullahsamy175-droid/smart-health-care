@@ -2,11 +2,15 @@
  * Runs once before the integration tests: drops and recreates smart_healthcare_test and
  * applies every migration, so each run starts from the exact production schema.
  */
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
 export default async function setup() {
+  await rm(path.join(tmpdir(), 'smart-healthcare-test-uploads'), { recursive: true, force: true });
   const url = process.env.SHC_TEST_DATABASE_URL;
   if (!url) throw new Error('No test database URL: set DATABASE_URL in backend/.env or TEST_DATABASE_URL');
 

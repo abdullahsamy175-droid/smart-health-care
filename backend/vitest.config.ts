@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -31,6 +33,8 @@ const testEnv = {
   NID_ENC_KEY: Buffer.alloc(32, 1).toString('base64'),
   NID_HMAC_KEY: Buffer.alloc(32, 2).toString('base64'),
   BCRYPT_COST: '4', // fast hashing in tests; production default is 12
+  UPLOAD_DIR: path.join(tmpdir(), 'smart-healthcare-test-uploads'), // emptied by globalSetup
+  MAX_UPLOAD_MB: '1',
 };
 
 export default defineConfig({

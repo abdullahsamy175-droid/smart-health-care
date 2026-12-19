@@ -14,7 +14,12 @@ export type AppErrorCode =
   | 'ACCOUNT_DISABLED'
   | 'INVALID_CODE'
   | 'RATE_LIMITED'
-  | 'REGISTRATION_FAILED';
+  | 'REGISTRATION_FAILED'
+  | 'NOT_FOUND'
+  /** The request clashes with the current state (already exists, already dispensed, expired...). */
+  | 'CONFLICT'
+  /** A prescription raised a serious interaction warning; resend with overrideReason to proceed. */
+  | 'INTERACTION_WARNING';
 
 /** Why an authenticated request was refused; lets the client decide to refresh or re-login. */
 export type AuthFailureReason =

@@ -7,6 +7,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env, isProduction } from './config/env.js';
 import { buildContext, type GraphQLContext } from './graphql/context.js';
+import { filesRouter } from './http/files.js';
 import { resolvers, typeDefs } from './graphql/schema.js';
 import { logger } from './lib/logger.js';
 
@@ -39,6 +40,16 @@ export async function createApp() {
     cors<cors.CorsRequest>({ origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()), credentials: true }),
     express.json({ limit: '1mb' }),
     expressMiddleware(apollo, { context: buildContext }),
+  );
+
+  app.use(
+    '/api/files',
+    cors<cors.CorsRequest>({
+      origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
+      credentials: true,
+      exposedHeaders: ['Content-Disposition'],
+    }),
+    filesRouter(),
   );
 
   return { app, httpServer, apollo };

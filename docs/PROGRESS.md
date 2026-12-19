@@ -11,8 +11,11 @@
 - [x] 2.3 Crypto service (AES-256-GCM National ID encryption + HMAC-SHA256 blind index; 48 unit tests pass incl. round trip, wrong key, tampering; store/lookup/decrypt checked against Postgres; verified 2026-12-16)
 - [x] 2.4 Authentication and sessions (register, email code, login with lockout, rotating refresh cookie with reuse detection, 30-min idle timeout, logout / logout all; 31 integration tests on a throwaway test DB; verified 2026-12-16; see [AUTH.md](AUTH.md))
 - [x] 2.5 RBAC and consent policy (role permission matrix + consent/break-glass engine with role caps; 199 tests pass, full matrix covered; verified 2026-12-16; see [PERMISSIONS.md](PERMISSIONS.md))
-- [ ] 2.6 Audit hash chain
-- [ ] 2.7 GraphQL modules and uploads
+- [x] 2.6 Audit hash chain (SHA-256 chain written in the same transaction as each change; `verifyAuditChain` finds edited, re-hashed, deleted, inserted and cut-off entries; 225 tests pass; verified 2026-12-16; see [AUDIT.md](AUDIT.md))
+- [x] 2.7 GraphQL modules and uploads. Modules for administration, directory, patients, consent and break-glass, clinical records, prescriptions and notifications, plus file upload and download. Verified 2026-12-18; see [API.md](API.md).
+  - Every record section is checked by consent and audited.
+  - Prescriptions are signed and checked for allergies and duplicates.
+  - 256 tests pass, including real HTTP uploads.
 - [ ] 2.8 Synthetic seed data
 - [ ] 2.9 Automated tests
 
@@ -20,9 +23,12 @@
 - Apollo Server 6 (current) requires Node 22.18+, so the backend targets Node 22+ instead of Node 20.
 - `.env` loading uses Node's built-in `process.loadEnvFile`, so there is no dotenv dependency.
 - Passwords use `bcryptjs` (same bcrypt algorithm, pure JavaScript) because the native `bcrypt` package needs install scripts that npm blocks here.
-- Until Step 2.6, `recordAudit` only writes to the server log; the calls are already in place.
+- The audit chain shows tampering but cannot prevent it: someone with full database access could rewrite the whole chain. Publishing the chain-head hash outside the database would catch that (not built yet).
 - Verification codes are printed to the dev server log (`DEV ONLY: one-time code`). A real email/SMS provider is chosen in Phase 7; production refuses to start sending until one is configured.
 - Known limitation: linking a self-registration to a hospital-created record by National ID needs identity proofing before real use.
+- Prescription safety rules are deterministic for now: drug allergy, duplicate in the prescription, and already on an active prescription. Drug–drug interactions need a data source and come with the AI phase.
+- Uploaded files are on local disk (`backend/uploads`, which git ignores) until deployment (Phase 7).
+- Deferred to their phases: appointments, the emergency QR card, AI features, anonymised statistics.
 
 ## Phases 3–8
 - [ ] Frontend

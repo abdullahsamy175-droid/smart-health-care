@@ -39,6 +39,10 @@ const EnvSchema = z.object({
   SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(240).default(30),
   SESSION_ABSOLUTE_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
   BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
+
+  // File uploads (Step 2.7). Local disk for now; the folder is git-ignored.
+  UPLOAD_DIR: z.string().default('./uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(50).default(10),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

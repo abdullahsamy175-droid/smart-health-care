@@ -23,6 +23,7 @@ Changing any table below means changing the code **and** the expected tables in 
 | `encounter:create` | | ✓ | ✓ | | |
 | `diagnosis:create` | | ✓ | | | |
 | `allergy:record` | | ✓ | | | |
+| `condition:record` – chronic conditions | | ✓ | | | |
 | `lab:order` | | ✓ | | | |
 | `lab:upload_result` | | ✓ | ✓ | | |
 | `prescription:create` / `prescription:cancel` | | ✓ | | | |
@@ -64,6 +65,7 @@ audit logs and break-glass events.
 | **Own record** | The patient | Read everything; write only `demographics` | — |
 | **Consent** | A doctor, a hospital (covers its affiliated doctors and its staff) or a pharmacy | The categories the patient chose, cut down to the role cap | Revoked, expired, or `status` not `active` |
 | **Break-glass** | The doctor who opened it, for that patient only | Everything in the doctor's cap, read and write | Its `expires_at` |
+| **Prescription code** | The pharmacist the patient hands the code to | That one prescription, the patient's name, age and gender, and allergy alerts for the medicines on it | The prescription is dispensed, cancelled or expired |
 
 - Consent can never widen a role: a pharmacy given `diagnoses` still cannot read diagnoses.
 - Revoking a consent takes effect on the next request.
@@ -78,11 +80,16 @@ audit logs and break-glass events.
 | `NOT_OWN_RECORD` | A patient asked for someone else's record |
 | `NO_CONSENT` | The role could, but the patient has not given this user access |
 
-## Open decisions
+## Decisions taken in Step 2.7
 
-- **Pharmacists and allergies.** Following report §3.3.4, pharmacists see prescriptions only. The
-  drug–allergy check at dispensing can run on the server without showing the allergy list.
-  If pharmacists should see allergies directly, add `allergies` to their read cap.
-- **Records a provider created itself.** At present, even the hospital that recorded a visit needs
-  the patient's consent to read it back through the platform. Step 2.7 may add an "own records"
-  rule for patients who have no account yet and so cannot give consent.
+- **Pharmacists and allergies.** Pharmacists still cannot read the allergy list (report §3.3.4).
+  When they look up a prescription, they see an alert only for allergies to medicines on that
+  prescription. That is what safe dispensing needs, and nothing more of the record.
+- **Patients registered at a hospital.** `registerPatientAtIntake` requires the clinician to confirm
+  that the patient agreed in person, and records that as a normal consent to the hospital (or the
+  private doctor). It defaults to the role's sections and one year. There is no hidden "own
+  records" rule: the consent is visible to the patient once they sign up, and they can revoke it.
+- **Prescription codes as consent.** Handing a code to a pharmacist is consent for that one
+  prescription only. Codes have 60 random bits, so they can't be guessed, and every lookup is
+  audited, including codes that match nothing.
+- **Admins.** Admins see who opened emergency access and the reason given, never clinical content.

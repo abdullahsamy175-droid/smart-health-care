@@ -22,6 +22,7 @@ const EXPECTED: Record<Role, string[]> = {
     'allergy:record',
     'appointment:manage',
     'break_glass:invoke',
+    'condition:record',
     'diagnosis:create',
     'encounter:create',
     'lab:order',
@@ -66,7 +67,7 @@ describe('role permission matrix', () => {
   });
 
   it('admins get no clinical or patient-record permission (report §1.4)', () => {
-    const clinical = PERMISSIONS.filter((p) => /^(record|encounter|diagnosis|allergy|lab|prescription|patient):/.test(p));
+    const clinical = PERMISSIONS.filter((p) => /^(record|encounter|diagnosis|allergy|condition|lab|prescription|patient):/.test(p));
     for (const p of clinical) expect(can('admin', p), p).toBe(false);
   });
 
