@@ -4,8 +4,8 @@ A unified, National-ID-linked health record platform for patients, doctors, hosp
 
 | Folder | What it is | Status |
 |---|---|---|
-| `backend/` | Node 22+ · Express 5 · Apollo Server 6 (GraphQL) · TypeScript · Drizzle ORM · PostgreSQL | In progress (Phase 2) |
-| `frontend/` | React · TypeScript · Vite · Tailwind · Apollo Client | Phase 3 |
+| `backend/` | Node 22+ · Express 5 · Apollo Server 6 (GraphQL) · TypeScript · Drizzle ORM · PostgreSQL | Done (Phase 2) |
+| `frontend/` | React 19 · TypeScript · Vite · Tailwind 4 · Apollo Client 4 · React Router | In progress (Phase 3) |
 | `ai-service/` | Python FastAPI (drug interactions, symptom checker) | Phase 5 |
 
 Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
@@ -58,6 +58,7 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm run db:seed` | Fill an empty development database with synthetic demo data ([docs/SEED.md](docs/SEED.md)) |
 | `npm run admin:create -- --email … --name "…"` | Create the first admin of a real installation ([docs/SEED.md](docs/SEED.md)) |
 | `npm run audit:verify` | Check the audit log's hash chain for tampering |
+| `npm run schema:export` | Write `schema.graphql`, which the frontend's types are generated from (run after changing the API) |
 | `npm test` | All tests (needs the Postgres container running) |
 | `npm run test:unit` / `test:integration` | Only unit tests / only database tests |
 | `npm run test:coverage` | All tests plus a coverage report (`backend/coverage/index.html`) |
@@ -65,6 +66,40 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 Integration tests use a separate database, `smart_healthcare_test`, which is dropped, recreated and migrated on every run. Your development data is never touched. GitHub Actions runs the same checks on every push; see [docs/TESTING.md](docs/TESTING.md).
 
 The API is described in [docs/API.md](docs/API.md); sign-in details in [docs/AUTH.md](docs/AUTH.md); roles and consent in [docs/PERMISSIONS.md](docs/PERMISSIONS.md); the audit log in [docs/AUDIT.md](docs/AUDIT.md). In development, the email verification code is printed in the server log.
+
+## 3. Run the frontend
+
+Start the backend first (step 2), then in a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The page should say **Server connected. Database: connected.**
+
+In development the app and the API share one address: Vite forwards `/graphql` and `/api` to the
+backend on port 4000. The sign-in cookie is restricted to the same site, so this is what lets it
+work exactly as it will behind one domain in production. Set `API_URL` to use a backend elsewhere.
+
+### Frontend scripts
+
+| Script | Does |
+|---|---|
+| `npm run dev` | Start with instant reload |
+| `npm run typecheck` | TypeScript check |
+| `npm run build` / `npm run preview` | Type check and build to `dist/` / serve the build |
+| `npm run codegen` | Regenerate `src/gql/` (typed queries) from `backend/schema.graphql` |
+| `npm test` / `npm run test:watch` | Component tests (no backend needed) |
+
+**After changing the API:** run `npm run schema:export` in `backend/`, then `npm run codegen` in
+`frontend/`, and commit both. CI fails if either is out of date.
+
+**Text:** every visible string lives in `frontend/src/i18n/en.ts` and is shown through `t('…')`,
+with misspelled keys caught by the type check. Arabic can be added as `ar.ts` with the same keys;
+the page then switches to right-to-left on its own. Use direction-neutral Tailwind classes
+(`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) instead of left/right.
 
 ## Data rules
 

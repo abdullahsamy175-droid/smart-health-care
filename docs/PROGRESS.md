@@ -39,8 +39,30 @@
 
 **Phase 2 (backend) is complete.**
 
-## Phases 3–8
-- [ ] Frontend
+## Phase 3 – Frontend (web)
+Decided 2026-12-19: Tailwind CSS with our own components; English first, built so Arabic
+(right-to-left) can be added without rewriting screens.
+
+- [x] 3.0 Frontend scaffold. Verified 2026-12-19.
+  - Vite 8, React 19, TypeScript, Tailwind 4, React Router 8, Apollo Client 4, i18next.
+  - Typed queries generated from the API schema (`backend/schema.graphql`, exported by `npm run schema:export`; a backend test fails if it is stale).
+  - The home page shows the live API and database status through the Vite proxy; sign-in and refresh over the proxy were checked in the browser, and the refresh cookie is invisible to page scripts.
+  - 5 component tests (API connected and unreachable, not-found page, right-to-left switching); production build OK.
+  - GitHub Actions (`.github/workflows/frontend.yml`): generated types up to date, typecheck, tests, build.
+- [ ] 3.1 Design system: colours, type, spacing, accessible core components (button, field, table, dialog, alerts), app shell with navigation
+- [ ] 3.2 Sign-in: login, patient registration with National ID, email code, staff account activation, silent token refresh, 30-minute idle sign-out, logout
+- [ ] 3.3 Patient portal: my record, consents (grant, limit, revoke), who viewed my record, notifications
+- [ ] 3.4 Doctor dashboard: find a patient by National ID, unified record, visits and diagnoses, prescribing with safety warnings, emergency access
+- [ ] 3.5 Pharmacy dashboard: look up a prescription code, check the patient, dispense fully or partly
+- [ ] 3.6 Hospital staff dashboard: patient intake, lab orders and results, file uploads
+- [ ] 3.7 Admin console: staff invitations, accounts, hospitals and pharmacies, audit search, emergency-access review
+- [ ] 3.8 End-to-end tests against the seeded backend, accessibility check
+
+### Notes
+- The first build is one 541 kB script (169 kB compressed). Each dashboard will load separately (code splitting) as the screens are built in 3.3–3.7.
+- `npm audit` reports 3 moderate findings in `minimatch` inside the type generator (`@graphql-codegen/cli`). It runs only on the developer's machine and in CI, and is not part of the app sent to browsers. npm's suggested fix downgrades the generator by three major versions, so it is not applied; re-check when the generator updates.
+
+## Phases 4–8
 - [ ] Clinical features
 - [ ] AI
 - [ ] Security/testing

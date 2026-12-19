@@ -18,6 +18,7 @@
     "db:seed": "tsx src/scripts/seed.ts",
     "audit:verify": "tsx src/scripts/verifyAuditChain.ts",
     "admin:create": "tsx src/scripts/createAdmin.ts",
+    "schema:export": "tsx src/scripts/exportSchema.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

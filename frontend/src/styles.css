@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* Design tokens and components arrive in Step 3.1. Use logical properties (ms-/me-/ps-/pe-,
+   start/end) rather than left/right so the layout flips correctly for Arabic. */
