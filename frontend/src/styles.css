@@ -1,4 +1,123 @@
 @import "tailwindcss";
+@import "@fontsource-variable/noto-sans";
+@import "@fontsource-variable/noto-sans-arabic";
 
-/* Design tokens and components arrive in Step 3.1. Use logical properties (ms-/me-/ps-/pe-,
-   start/end) rather than left/right so the layout flips correctly for Arabic. */
+/*
+ * Smart HealthCare design tokens. The world is the Egyptian National ID card: deep ID green for
+ * the shell, pale security-print tints for grounds, white working surfaces, green-black ink.
+ * Red and amber appear only when they carry clinical meaning.
+ *
+ * Layout rule for Arabic: use logical utilities (ms-/me-/ps-/pe-/start-/end-/text-start) and
+ * never left/right. src/ui/direction.test.ts fails the build on physical-direction classes.
+ */
+@theme static {
+  --font-sans: "Noto Sans Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* ID green: the card's ink and the shell bar */
+  --color-id-950: #0a332f;
+  --color-id-900: #0f4c45;
+  --color-id-800: #155e55;
+  --color-id-700: #1b6e64;
+  --color-id-200: #b9d3cc;
+  --color-id-100: #dcebe7;
+  --color-id-50: #eaf1ef;
+
+  /* Grounds, surfaces, rules */
+  --color-ground: #f4f7f6;
+  --color-surface: #ffffff;
+  --color-line: #d6e3df;
+  --color-line-strong: #b5c9c3;
+  /* Boundaries of inputs and other controls (WCAG 1.4.11 needs 3:1) */
+  --color-control-line: #788e89;
+
+  /* Ink */
+  --color-ink: #13201e;
+  --color-ink-muted: #3e5a55;
+  --color-ink-faint: #56706b;
+  --color-on-bar: #ffffff;
+  --color-on-bar-muted: #c3dcd6;
+
+  /* Clinical states: each pairs a tint, a rule and a text colour. Never colour alone: every
+     state also has an icon and words. */
+  --color-critical-50: #fdf0ee;
+  --color-critical-200: #eeb3ab;
+  --color-critical-700: #b42318;
+  --color-critical-900: #7a1a10;
+  --color-warning-50: #fff6e8;
+  --color-warning-200: #ebc68e;
+  --color-warning-700: #a15c07;
+  --color-warning-900: #6a3d06;
+  --color-success-50: #e8f5ee;
+  --color-success-200: #a8d5bb;
+  --color-success-900: #14532d;
+  --color-info-50: #ecf2fb;
+  --color-info-200: #b5cbea;
+  --color-info-900: #1e4580;
+
+  /* Focus: amber reads against both the green bar and white surfaces */
+  --color-focus: #c25e0c;
+  --color-focus-on-bar: #ffd59e;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-overlay: 0 12px 32px rgb(10 51 47 / 0.18), 0 2px 6px rgb(10 51 47 / 0.1);
+
+  /* One motion grammar for the whole app */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-enter: enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-line-strong) transparent;
+    accent-color: var(--color-id-700);
+    caret-color: var(--color-id-800);
+  }
+  ::selection {
+    background: var(--color-id-100);
+    color: var(--color-ink);
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  [data-on-bar] :focus-visible {
+    outline-color: var(--color-focus-on-bar);
+  }
+  /* Codes, IDs, dates and quantities line up */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}

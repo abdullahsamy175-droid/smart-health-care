@@ -99,7 +99,14 @@ work exactly as it will behind one domain in production. Set `API_URL` to use a 
 **Text:** every visible string lives in `frontend/src/i18n/en.ts` and is shown through `t('…')`,
 with misspelled keys caught by the type check. Arabic can be added as `ar.ts` with the same keys;
 the page then switches to right-to-left on its own. Use direction-neutral Tailwind classes
-(`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) instead of left/right.
+(`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) instead of left/right; a test fails on any
+left/right class.
+
+**Design system:** colours, type and spacing are Tailwind tokens in `frontend/src/styles.css`
+(described in [DESIGN.md](DESIGN.md)), and the shared components are in `frontend/src/ui/`. Open
+http://localhost:5173/design while `npm run dev` runs to see every component with synthetic data,
+switch the role's navigation, and preview right-to-left. That page exists only in development.
+Fonts (Noto Sans and Noto Sans Arabic) are bundled with the app; nothing loads from outside.
 
 ## Data rules
 

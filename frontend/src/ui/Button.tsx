@@ -1,0 +1,46 @@
+import { LoaderCircle, type LucideIcon } from 'lucide-react';
+import type { ButtonHTMLAttributes } from 'react';
+import { cx } from './cx';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+const variants: Record<ButtonVariant, string> = {
+  primary: 'bg-id-700 text-on-bar hover:bg-id-800 active:bg-id-900',
+  secondary: 'bg-surface text-ink border border-control-line hover:bg-id-50 active:bg-id-100',
+  ghost: 'text-id-800 hover:bg-id-50 active:bg-id-100',
+  danger: 'bg-critical-700 text-on-bar hover:bg-critical-900',
+};
+
+const sizes = {
+  md: 'h-10 px-4 text-[0.9375rem] gap-2',
+  sm: 'h-8 px-3 text-sm gap-1.5',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: keyof typeof sizes;
+  /** Shows a spinner, keeps the label, and blocks further clicks. */
+  loading?: boolean;
+  icon?: LucideIcon;
+}
+
+export function Button({ variant = 'primary', size = 'md', loading = false, icon: Icon, className, children, disabled, type = 'button', ...rest }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cx(
+        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors',
+        'disabled:cursor-not-allowed disabled:opacity-55',
+        variants[variant],
+        sizes[size],
+        className,
+      )}
+      {...rest}
+    >
+      {loading ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : Icon ? <Icon aria-hidden className="size-4" /> : null}
+      {children}
+    </button>
+  );
+}

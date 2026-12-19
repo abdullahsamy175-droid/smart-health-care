@@ -7,3 +7,6 @@ uploads/
 __pycache__/
 .venv/
 coverage/
+
+# Impeccable review screenshots (evidence for the design review, not source)
+.impeccable/review/

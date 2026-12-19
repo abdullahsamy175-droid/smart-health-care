@@ -49,7 +49,31 @@ Decided 2026-12-19: Tailwind CSS with our own components; English first, built s
   - The home page shows the live API and database status through the Vite proxy; sign-in and refresh over the proxy were checked in the browser, and the refresh cookie is invisible to page scripts.
   - 5 component tests (API connected and unreachable, not-found page, right-to-left switching); production build OK.
   - GitHub Actions (`.github/workflows/frontend.yml`): generated types up to date, typecheck, tests, build.
-- [ ] 3.1 Design system: colours, type, spacing, accessible core components (button, field, table, dialog, alerts), app shell with navigation
+- [x] 3.1 Design system. Verified 2026-12-19; see [DESIGN.md](../DESIGN.md).
+  - Direction chosen 2026-12-19: "National ID card". Deep ID green, a security-print background pattern behind the patient's name, and the National ID shown split into its parts (century, birth date, governorate, serial, sex, check digit) with each part explained.
+  - Targets WCAG 2.1 AA. Patients mainly on phones, staff on desktop.
+  - Components in `frontend/src/ui/`:
+    - button, text and select fields, alert, status tag, dialog;
+    - table: sortable, with empty and loading states; on phones each row becomes a stacked item;
+    - tabs: sections the patient hasn't shared stay visible, marked "Not shared"; a fade shows when more tabs are off screen;
+    - National ID: only the digits the viewer may see are explained, and hidden digits are never rebuilt from other details;
+    - patient identity band, including what the viewer has been allowed to see and until when.
+  - App shell (`frontend/src/app/`):
+    - top bar with each role's sections (at most four), and a bottom bar on phones;
+    - National ID search: in the bar from 1280 px, behind a search button below that;
+    - notifications bell, and the signed-in name and role.
+  - Dev-only gallery at `/design` (not in the production build). Its sample data matches the demo seed, e.g. Dr Karim cannot see Sara's visits, lab results or files.
+  - Independent design review: verdict "fix" with 8 changes; all were made and re-checked in the browser.
+  - Tests (58 in total):
+    - every colour pair meets its contrast target (27 pairs);
+    - no left/right classes anywhere, so Arabic mirrors correctly;
+    - an automated accessibility scan (axe-core) of the whole gallery finds nothing;
+    - keyboard use of the tabs (arrow keys reversed in right-to-left), table sorting and phone layout, dialog, search panel, account menu, ID breakdown, access summary.
+  - Checked in the browser:
+    - at 1440, 1024 and 390 px, in left-to-right and right-to-left;
+    - every role's top bar fits at 1024 px;
+    - no sideways scrolling on phones;
+    - the dialog keeps focus inside it and returns focus when closed.
 - [ ] 3.2 Sign-in: login, patient registration with National ID, email code, staff account activation, silent token refresh, 30-minute idle sign-out, logout
 - [ ] 3.3 Patient portal: my record, consents (grant, limit, revoke), who viewed my record, notifications
 - [ ] 3.4 Doctor dashboard: find a patient by National ID, unified record, visits and diagnoses, prescribing with safety warnings, emergency access
@@ -59,8 +83,10 @@ Decided 2026-12-19: Tailwind CSS with our own components; English first, built s
 - [ ] 3.8 End-to-end tests against the seeded backend, accessibility check
 
 ### Notes
-- The first build is one 541 kB script (169 kB compressed). Each dashboard will load separately (code splitting) as the screens are built in 3.3–3.7.
+- The first build is one 544 kB script (170 kB compressed). Each dashboard will load separately (code splitting) as the screens are built in 3.3–3.7.
 - `npm audit` reports 3 moderate findings in `minimatch` inside the type generator (`@graphql-codegen/cli`). It runs only on the developer's machine and in CI, and is not part of the app sent to browsers. npm's suggested fix downgrades the generator by three major versions, so it is not applied; re-check when the generator updates.
+- The design gallery's English strings (about 2 kB) are in the shared translation file, so they ship with the app even though the gallery page itself does not.
+- Automated accessibility checks cannot judge everything. A screen-reader pass (NVDA, and TalkBack on a phone) is planned for 3.8.
 
 ## Phases 4–8
 - [ ] Clinical features

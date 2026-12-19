@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mashrabiya — Sara Ali</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font-family:'Readex Pro',sans-serif;background:#F2F1EE;color:#1C1A17;display:flex;font-size:14px}
+.rail{width:232px;background:#2A1E16;color:#E7DDD0;display:flex;flex-direction:column;padding:22px 14px}
+.brand{font-weight:600;font-size:16px;color:#fff;padding:0 10px 26px;letter-spacing:.01em}
+.brand small{display:block;font-weight:300;font-size:12px;color:#B9A894;margin-top:2px}
+.nav a{display:flex;justify-content:space-between;padding:10px 12px;border-radius:6px;color:#E7DDD0;text-decoration:none;margin-bottom:2px}
+.nav a.on{background:#3B2A1F;color:#fff;box-shadow:inset 3px 0 0 #6FA3DF}
+.nav .n{font-variant-numeric:tabular-nums;color:#B9A894;font-size:12px}
+.me{margin-top:auto;border-top:1px solid #3B2A1F;padding:16px 10px 0;font-size:13px}.me small{display:block;color:#B9A894}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:64px;display:flex;align-items:center;gap:16px;padding:0 32px;border-bottom:1px solid #DEDBD4;background:#fff}
+.search{flex:0 0 420px;height:38px;border:1px solid #C9C4BA;border-radius:6px;display:flex;align-items:center;padding:0 12px;color:#6B655C}
+.top .crumb{color:#6B655C}.top .crumb b{color:#1C1A17;font-weight:500}
+.idle{margin-left:auto;color:#6B655C;font-size:12px}
+.hdr{background:#fff;padding:22px 32px 0;border-bottom:1px solid #DEDBD4}
+.who{display:flex;align-items:baseline;gap:18px}
+.who h1{font-size:26px;font-weight:500;letter-spacing:-.01em}
+.who .meta{color:#4A453E}.mono{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.crit{display:flex;gap:10px;margin:16px 0 14px}
+.chip{display:flex;gap:8px;align-items:center;padding:7px 12px;border-radius:6px;font-size:13px;border:1px solid}
+.chip.red{background:#FDECEA;border-color:#F1B5AE;color:#7A1A10}.chip.red b{font-weight:600}
+.chip.amb{background:#FFF6E5;border-color:#EBCB8B;color:#6A4A0C}.chip.neu{background:#F2F1EE;border-color:#DEDBD4;color:#3A352F}
+.tabs{display:flex;gap:4px}.tabs span{padding:10px 14px;color:#4A453E;border-bottom:2px solid transparent}
+.tabs span.on{color:#1D4E89;border-color:#1D4E89;font-weight:500}.tabs span.shut{color:#9C958A}
+.body{flex:1;display:grid;grid-template-columns:1fr 340px;gap:24px;padding:24px 32px;min-height:0}
+.card{background:#fff;border:1px solid #DEDBD4;border-radius:8px;padding:18px 20px;margin-bottom:20px}
+.card h2{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#4A453E;margin-bottom:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 0;border-top:1px solid #ECE9E3}th{font-weight:500;color:#6B655C;font-size:12px;border-top:0}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:#E6F2EC;color:#1F5E43}
+.tag.d{background:#EEF3FA;color:#1D4E89}
+.lat{display:grid;grid-template-columns:1fr 64px 64px;gap:4px;align-items:center;font-size:13px}
+.lat .h{font-size:11px;color:#6B655C;text-align:center}
+.cell{height:26px;border-radius:3px}
+.open{background:#2F7D5B;box-shadow:inset 0 0 0 3px #E6F2EC;opacity:.9}
+.open.blue{background:#1D4E89;box-shadow:inset 0 0 0 3px #EEF3FA}
+.shut{background:repeating-linear-gradient(45deg,#4A3528 0 3px,#2A1E16 3px 6px)}
+.key{display:flex;gap:14px;margin-top:12px;font-size:12px;color:#4A453E}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+.note{font-size:12px;color:#4A453E;margin-top:10px;line-height:1.5}
+</style></head><body>
+<nav class="rail"><div class="brand">Smart HealthCare<small>Doctor · Nile Valley General</small></div>
+<div class="nav"><a class="on">Patients <span class="n">12</span></a><a>Prescriptions</a><a>Visits</a><a>Emergency access</a><a>Notifications <span class="n">2</span></a></div>
+<div class="me">Dr Karim Fathy<small>Cardiology · DOC-3002</small></div></nav>
+<main>
+<div class="top"><div class="search">Search by National ID (14 digits)</div><div class="crumb">Patients / <b>Sara Ali</b></div><div class="idle">Signs out after 30 min idle</div></div>
+<section class="hdr">
+<div class="who"><h1>Sara Ali</h1><span class="meta">Female · 36 · Cairo</span><span class="meta mono">National ID 2 900314 •••• ••1 •</span><span class="meta">Blood type O+</span></div>
+<div class="crit"><div class="chip red"><b>Severe allergy</b> Amoxicillin — hives, lip swelling (2019)</div><div class="chip amb"><b>Chronic</b> Moderate persistent asthma (J45.40)</div><div class="chip neu">Mild allergy: house dust mite</div></div>
+<div class="tabs"><span class="on">Summary</span><span>Diagnoses</span><span>Prescriptions</span><span>Allergies</span><span class="shut">Lab results — not shared</span><span class="shut">Files — not shared</span></div>
+</section>
+<div class="body"><div>
+<div class="card"><h2>Recent visits</h2><table><tr><th>Date</th><th>Type</th><th>Doctor</th><th>Reason</th></tr>
+<tr><td class="mono">10 Dec 2026</td><td>Follow-up</td><td>Dr Karim Fathy</td><td>Palpitations after starting inhaler</td></tr>
+<tr><td class="mono">21 Aug 2026</td><td>Outpatient</td><td>Dr Amal Hassan</td><td>Wheezing and night cough for 3 weeks</td></tr></table></div>
+<div class="card"><h2>Active prescriptions</h2><table><tr><th>Code</th><th>Medicine</th><th>Dose</th><th>Status</th></tr>
+<tr><td class="mono">RX-7Q2K-4M9D-X8TP</td><td>Paracetamol 500 mg</td><td>1 tablet every 8 h if fever</td><td><span class="tag d">Issued</span></td></tr>
+<tr><td class="mono">RX-3HFW-K2LA-91ZC</td><td>Salbutamol 100 mcg inhaler</td><td>2 puffs when needed</td><td><span class="tag">Dispensed</span></td></tr></table></div>
+</div>
+<aside><div class="card"><h2>What you can see</h2>
+<div class="lat"><span></span><span class="h">Nile Valley</span><span class="h">You</span>
+<span>Diagnoses</span><div class="cell open"></div><div class="cell open blue"></div>
+<span>Prescriptions</span><div class="cell open"></div><div class="cell open blue"></div>
+<span>Allergies</span><div class="cell open"></div><div class="cell open blue"></div>
+<span>Chronic conditions</span><div class="cell open"></div><div class="cell open blue"></div>
+<span>Visit notes</span><div class="cell open"></div><div class="cell shut"></div>
+<span>Lab results</span><div class="cell shut"></div><div class="cell shut"></div>
+<span>Files</span><div class="cell shut"></div><div class="cell shut"></div></div>
+<div class="key"><span><i class="open" style="background:#2F7D5B"></i>Opened by Sara</span><span><i class="shut"></i>Closed</span></div>
+<p class="note">Sara opened these sections to you on 10 Dec 2026, no end date. She can close them at any time and sees every time you open her record.</p></div></aside>
+</div></main></body></html>

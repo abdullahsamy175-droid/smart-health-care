@@ -1,0 +1,758 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T17:12:19.345Z",
+  "title": "Design System: Smart HealthCare",
+  "extensions": {
+    "colorMeta": {
+      "id-950": {
+        "role": "primary",
+        "displayName": "Card Night Green",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "id-900": {
+        "role": "primary",
+        "displayName": "Card Green",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "id-800": {
+        "role": "primary",
+        "displayName": "Deep ID Green",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "id-700": {
+        "role": "primary",
+        "displayName": "Stamp Green",
+        "canonical": "oklch(48.8% 0.078 183.2)",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "id-200": {
+        "role": "primary",
+        "displayName": "Security Print Rule",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "id-100": {
+        "role": "primary",
+        "displayName": "Security Tint",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "id-50": {
+        "role": "primary",
+        "displayName": "Security Print Ground",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Pale Security Grey",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Working White",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "control-line": {
+        "role": "neutral",
+        "displayName": "Control Edge",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Green-Black Ink",
+        "canonical": "oklch(23.1% 0.019 184.1)",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "on-bar": {
+        "role": "neutral",
+        "displayName": "On-Bar White",
+        "tonalRamp": [
+          "#13201e",
+          "#3e5a55",
+          "#56706b",
+          "#788e89",
+          "#b5c9c3",
+          "#d6e3df",
+          "#f4f7f6",
+          "#ffffff"
+        ]
+      },
+      "on-bar-muted": {
+        "role": "neutral",
+        "displayName": "On-Bar Mist",
+        "tonalRamp": [
+          "#0a332f",
+          "#0f4c45",
+          "#155e55",
+          "#1b6e64",
+          "#2a8073",
+          "#b9d3cc",
+          "#dcebe7",
+          "#eaf1ef"
+        ]
+      },
+      "critical-50": {
+        "role": "state",
+        "displayName": "Critical Tint",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 29.5)",
+          "oklch(26.0% 0.097 29.5)",
+          "oklch(37.0% 0.164 29.5)",
+          "oklch(48.0% 0.182 29.5)",
+          "oklch(60.0% 0.182 29.5)",
+          "oklch(72.0% 0.170 29.5)",
+          "oklch(84.0% 0.097 29.5)",
+          "oklch(95.0% 0.030 29.5)"
+        ]
+      },
+      "critical-200": {
+        "role": "state",
+        "displayName": "Critical Rule",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 29.5)",
+          "oklch(26.0% 0.097 29.5)",
+          "oklch(37.0% 0.164 29.5)",
+          "oklch(48.0% 0.182 29.5)",
+          "oklch(60.0% 0.182 29.5)",
+          "oklch(72.0% 0.170 29.5)",
+          "oklch(84.0% 0.097 29.5)",
+          "oklch(95.0% 0.030 29.5)"
+        ]
+      },
+      "critical-700": {
+        "role": "state",
+        "displayName": "Critical Red",
+        "canonical": "oklch(50.0% 0.182 29.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 29.5)",
+          "oklch(26.0% 0.097 29.5)",
+          "oklch(37.0% 0.164 29.5)",
+          "oklch(48.0% 0.182 29.5)",
+          "oklch(60.0% 0.182 29.5)",
+          "oklch(72.0% 0.170 29.5)",
+          "oklch(84.0% 0.097 29.5)",
+          "oklch(95.0% 0.030 29.5)"
+        ]
+      },
+      "critical-900": {
+        "role": "state",
+        "displayName": "Critical Text",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 29.5)",
+          "oklch(26.0% 0.097 29.5)",
+          "oklch(37.0% 0.164 29.5)",
+          "oklch(48.0% 0.182 29.5)",
+          "oklch(60.0% 0.182 29.5)",
+          "oklch(72.0% 0.170 29.5)",
+          "oklch(84.0% 0.097 29.5)",
+          "oklch(95.0% 0.030 29.5)"
+        ]
+      },
+      "warning-50": {
+        "role": "state",
+        "displayName": "Warning Tint",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 61.8)",
+          "oklch(26.0% 0.066 61.8)",
+          "oklch(37.0% 0.111 61.8)",
+          "oklch(48.0% 0.123 61.8)",
+          "oklch(60.0% 0.123 61.8)",
+          "oklch(72.0% 0.115 61.8)",
+          "oklch(84.0% 0.066 61.8)",
+          "oklch(95.0% 0.021 61.8)"
+        ]
+      },
+      "warning-200": {
+        "role": "state",
+        "displayName": "Warning Rule",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 61.8)",
+          "oklch(26.0% 0.066 61.8)",
+          "oklch(37.0% 0.111 61.8)",
+          "oklch(48.0% 0.123 61.8)",
+          "oklch(60.0% 0.123 61.8)",
+          "oklch(72.0% 0.115 61.8)",
+          "oklch(84.0% 0.066 61.8)",
+          "oklch(95.0% 0.021 61.8)"
+        ]
+      },
+      "warning-700": {
+        "role": "state",
+        "displayName": "Warning Amber",
+        "canonical": "oklch(54.3% 0.123 61.8)",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 61.8)",
+          "oklch(26.0% 0.066 61.8)",
+          "oklch(37.0% 0.111 61.8)",
+          "oklch(48.0% 0.123 61.8)",
+          "oklch(60.0% 0.123 61.8)",
+          "oklch(72.0% 0.115 61.8)",
+          "oklch(84.0% 0.066 61.8)",
+          "oklch(95.0% 0.021 61.8)"
+        ]
+      },
+      "warning-900": {
+        "role": "state",
+        "displayName": "Warning Text",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 61.8)",
+          "oklch(26.0% 0.066 61.8)",
+          "oklch(37.0% 0.111 61.8)",
+          "oklch(48.0% 0.123 61.8)",
+          "oklch(60.0% 0.123 61.8)",
+          "oklch(72.0% 0.115 61.8)",
+          "oklch(84.0% 0.066 61.8)",
+          "oklch(95.0% 0.021 61.8)"
+        ]
+      },
+      "success-50": {
+        "role": "state",
+        "displayName": "Success Tint",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 152.5)",
+          "oklch(26.0% 0.048 152.5)",
+          "oklch(37.0% 0.081 152.5)",
+          "oklch(48.0% 0.090 152.5)",
+          "oklch(60.0% 0.090 152.5)",
+          "oklch(72.0% 0.084 152.5)",
+          "oklch(84.0% 0.048 152.5)",
+          "oklch(95.0% 0.015 152.5)"
+        ]
+      },
+      "success-200": {
+        "role": "state",
+        "displayName": "Success Rule",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 152.5)",
+          "oklch(26.0% 0.048 152.5)",
+          "oklch(37.0% 0.081 152.5)",
+          "oklch(48.0% 0.090 152.5)",
+          "oklch(60.0% 0.090 152.5)",
+          "oklch(72.0% 0.084 152.5)",
+          "oklch(84.0% 0.048 152.5)",
+          "oklch(95.0% 0.015 152.5)"
+        ]
+      },
+      "success-900": {
+        "role": "state",
+        "displayName": "Success Green",
+        "canonical": "oklch(39.3% 0.090 152.5)",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 152.5)",
+          "oklch(26.0% 0.048 152.5)",
+          "oklch(37.0% 0.081 152.5)",
+          "oklch(48.0% 0.090 152.5)",
+          "oklch(60.0% 0.090 152.5)",
+          "oklch(72.0% 0.084 152.5)",
+          "oklch(84.0% 0.048 152.5)",
+          "oklch(95.0% 0.015 152.5)"
+        ]
+      },
+      "info-50": {
+        "role": "state",
+        "displayName": "Info Tint",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 258.6)",
+          "oklch(26.0% 0.058 258.6)",
+          "oklch(37.0% 0.098 258.6)",
+          "oklch(48.0% 0.109 258.6)",
+          "oklch(60.0% 0.109 258.6)",
+          "oklch(72.0% 0.102 258.6)",
+          "oklch(84.0% 0.058 258.6)",
+          "oklch(95.0% 0.018 258.6)"
+        ]
+      },
+      "info-200": {
+        "role": "state",
+        "displayName": "Info Rule",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 258.6)",
+          "oklch(26.0% 0.058 258.6)",
+          "oklch(37.0% 0.098 258.6)",
+          "oklch(48.0% 0.109 258.6)",
+          "oklch(60.0% 0.109 258.6)",
+          "oklch(72.0% 0.102 258.6)",
+          "oklch(84.0% 0.058 258.6)",
+          "oklch(95.0% 0.018 258.6)"
+        ]
+      },
+      "info-900": {
+        "role": "state",
+        "displayName": "Info Blue",
+        "canonical": "oklch(39.6% 0.109 258.6)",
+        "tonalRamp": [
+          "oklch(15.0% 0.018 258.6)",
+          "oklch(26.0% 0.058 258.6)",
+          "oklch(37.0% 0.098 258.6)",
+          "oklch(48.0% 0.109 258.6)",
+          "oklch(60.0% 0.109 258.6)",
+          "oklch(72.0% 0.102 258.6)",
+          "oklch(84.0% 0.058 258.6)",
+          "oklch(95.0% 0.018 258.6)"
+        ]
+      },
+      "focus": {
+        "role": "focus",
+        "displayName": "Signal Amber",
+        "canonical": "oklch(59.3% 0.151 51.0)",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 51)",
+          "oklch(26.0% 0.081 51)",
+          "oklch(37.0% 0.136 51)",
+          "oklch(48.0% 0.151 51)",
+          "oklch(60.0% 0.151 51)",
+          "oklch(72.0% 0.141 51)",
+          "oklch(84.0% 0.081 51)",
+          "oklch(95.0% 0.025 51)"
+        ]
+      },
+      "focus-on-bar": {
+        "role": "focus",
+        "displayName": "Pale Amber",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 51)",
+          "oklch(26.0% 0.081 51)",
+          "oklch(37.0% 0.136 51)",
+          "oklch(48.0% 0.151 51)",
+          "oklch(60.0% 0.151 51)",
+          "oklch(72.0% 0.141 51)",
+          "oklch(84.0% 0.081 51)",
+          "oklch(95.0% 0.025 51)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The patient's name in the identity band."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog titles."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Section headings and table captions."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and every input. Never smaller on patient screens."
+      },
+      "body-dense": {
+        "displayName": "Dense body",
+        "purpose": "Tables, tabs, alert details, nav items, staff screens."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and button text."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Field hints, error messages, the access summary, small buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Table headers (600), status tags (500), stacked-row labels."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "National ID part labels, bottom-bar labels, the role under the user name."
+      },
+      "id-digits": {
+        "displayName": "ID digits",
+        "purpose": "National ID digits: 24px, 20px on phones, tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay",
+        "value": "0 12px 32px rgb(10 51 47 / 0.18), 0 2px 6px rgb(10 51 47 / 0.1)",
+        "purpose": "Dialogs and dropdown panels only: things that float and will go away. Tinted with the card green."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The one easing curve for every transition."
+      },
+      {
+        "name": "duration-default",
+        "value": "180ms",
+        "purpose": "Default transition length. Hover changes colour only."
+      },
+      {
+        "name": "enter",
+        "value": "enter 180ms cubic-bezier(0.16, 1, 0.3, 1); from { opacity: 0; transform: translateY(6px) }",
+        "purpose": "Dialogs and menus fade in and rise 6px."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation-duration: 1ms; transition-duration: 1ms",
+        "purpose": "Applied to everything under prefers-reduced-motion: reduce."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "2px solid #c25e0c; outline-offset: 2px; border-radius: 4px",
+        "purpose": "Keyboard focus on white and ground."
+      },
+      {
+        "name": "focus-ring-on-bar",
+        "value": "2px solid #ffd59e; outline-offset: 2px",
+        "purpose": "Keyboard focus inside the green bar ([data-on-bar])."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Tables stop stacking; name and role show in the bar; ID digits 24px."
+      },
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Page and identity band padding 24px."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Navigation moves from the bottom bar to the top bar; identity band splits into two columns."
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "purpose": "National ID search sits inline in the bar."
+      },
+      {
+        "name": "container",
+        "value": "1440px",
+        "purpose": "Maximum content width (90rem)."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action on a screen (Prescribe, Dispense, Save).",
+      "html": "<button class=\"ds-btn-primary\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\"/><path d=\"m8.5 8.5 7 7\"/></svg>Prescribe</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1); border: none; background: var(--color-id-700, #1b6e64); color: var(--color-on-bar, #ffffff); } .ds-btn-primary:hover { background: var(--color-id-800, #155e55); } .ds-btn-primary:active { background: var(--color-id-900, #0f4c45); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-focus, #c25e0c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Other actions: Share record, Print receipt, Cancel.",
+      "html": "<button class=\"ds-btn-secondary\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/></svg>Share record</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1); background: var(--color-surface, #ffffff); color: var(--color-ink, #13201e); border: 1px solid var(--color-control-line, #788e89); } .ds-btn-secondary:hover { background: var(--color-id-50, #eaf1ef); } .ds-btn-secondary:active { background: var(--color-id-100, #dcebe7); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-focus, #c25e0c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Light actions inside content (View history).",
+      "html": "<button class=\"ds-btn-ghost\">View history</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1); border: none; background: transparent; color: var(--color-id-800, #155e55); } .ds-btn-ghost:hover { background: var(--color-id-50, #eaf1ef); } .ds-btn-ghost:active { background: var(--color-id-100, #dcebe7); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--color-focus, #c25e0c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Only for actions that remove access or data (Revoke access, Stop sharing).",
+      "html": "<button class=\"ds-btn-danger\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/></svg>Revoke access</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 6px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1); border: none; background: var(--color-critical-700, #b42318); color: var(--color-on-bar, #ffffff); } .ds-btn-danger:hover { background: var(--color-critical-900, #7a1a10); } .ds-btn-danger:focus-visible { outline: 2px solid var(--color-focus, #c25e0c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, optional hint, 44px control, error message below with an icon.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-nid\">National ID</label><p class=\"ds-field-hint\">14 digits, as printed on the card</p><input class=\"ds-input\" id=\"ds-nid\" inputmode=\"numeric\" placeholder=\"2 900314 01 2345 6\"></div><div class=\"ds-field\"><label class=\"ds-field-label\" for=\"ds-rx\">Prescription code</label><input class=\"ds-input ds-input-error\" id=\"ds-rx\" aria-invalid=\"true\" value=\"RX-7Q2K-4M9D-X8T\"><p class=\"ds-field-error\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/></svg>No prescription has this code. Check it with the patient.</p></div>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; max-width: 22rem; margin-bottom: 20px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); } .ds-field-label { font-size: 0.9375rem; font-weight: 500; color: var(--color-ink, #13201e); } .ds-field-hint { margin: -2px 0 0; font-size: 0.875rem; color: var(--color-ink-muted, #3e5a55); } .ds-input { height: 44px; padding: 0 12px; border: 1px solid var(--color-control-line, #788e89); border-radius: 6px; background: var(--color-surface, #ffffff); color: var(--color-ink, #13201e); font: inherit; font-size: 1rem; transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-input::placeholder { color: var(--color-ink-faint, #56706b); } .ds-input:hover { border-color: var(--color-ink-muted, #3e5a55); } .ds-input:focus-visible { outline: 2px solid var(--color-focus, #c25e0c); outline-offset: 2px; } .ds-input-error, .ds-input-error:hover { border-color: var(--color-critical-700, #b42318); } .ds-input:disabled { background: var(--color-ground, #f4f7f6); color: var(--color-ink-faint, #56706b); cursor: not-allowed; } .ds-field-error { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 0.875rem; font-weight: 500; color: var(--color-critical-700, #b42318); } .ds-field-error svg { flex-shrink: 0; margin-top: 2px; }"
+    },
+    {
+      "name": "Status Tags",
+      "kind": "chip",
+      "refersTo": "badge-id",
+      "description": "Short statuses in words. The word carries the meaning; the colour helps.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge ds-badge-id\">Issued</span><span class=\"ds-badge ds-badge-success\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>Dispensed</span><span class=\"ds-badge ds-badge-warning\">Partly dispensed</span><span class=\"ds-badge ds-badge-neutral\">Cancelled</span><span class=\"ds-badge ds-badge-critical\">Expired</span><span class=\"ds-badge ds-badge-info\">Shared, no end date</span></div>",
+      "css": ".ds-badges { display: flex; flex-wrap: wrap; gap: 8px; } .ds-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid; border-radius: 9999px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); font-size: 0.8125rem; font-weight: 500; line-height: 20px; white-space: nowrap; } .ds-badge-neutral { background: var(--color-ground, #f4f7f6); color: var(--color-ink-muted, #3e5a55); border-color: var(--color-line, #d6e3df); } .ds-badge-id { background: var(--color-id-50, #eaf1ef); color: var(--color-id-800, #155e55); border-color: var(--color-id-200, #b9d3cc); } .ds-badge-success { background: var(--color-success-50, #e8f5ee); color: var(--color-success-900, #14532d); border-color: var(--color-success-200, #a8d5bb); } .ds-badge-warning { background: var(--color-warning-50, #fff6e8); color: var(--color-warning-900, #6a3d06); border-color: var(--color-warning-200, #ebc68e); } .ds-badge-critical { background: var(--color-critical-50, #fdf0ee); color: var(--color-critical-900, #7a1a10); border-color: var(--color-critical-200, #eeb3ab); } .ds-badge-info { background: var(--color-info-50, #ecf2fb); color: var(--color-info-900, #1e4580); border-color: var(--color-info-200, #b5cbea); }"
+    },
+    {
+      "name": "Critical Alert",
+      "kind": "custom",
+      "refersTo": "alert-critical",
+      "description": "A critical fact or safety conflict: tint, rule, icon shape, title and words.",
+      "html": "<div class=\"ds-alert ds-alert-critical\"><span class=\"ds-alert-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/></svg></span><div><p class=\"ds-alert-title\">Allergy conflict: Amoxicillin</p><p class=\"ds-alert-body\">Sara Ali has a severe amoxicillin allergy. To prescribe anyway, give a reason; it is recorded.</p></div></div>",
+      "css": ".ds-alert { display: flex; gap: 12px; max-width: 36rem; padding: 14px; border: 1px solid; border-radius: 6px; font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); } .ds-alert-critical { background: var(--color-critical-50, #fdf0ee); border-color: var(--color-critical-200, #eeb3ab); color: var(--color-critical-900, #7a1a10); } .ds-alert-icon { flex-shrink: 0; margin-top: 2px; color: var(--color-critical-700, #b42318); } .ds-alert-title { margin: 0; font-weight: 600; } .ds-alert-body { margin: 2px 0 0; font-size: 0.9375rem; }"
+    },
+    {
+      "name": "Record Tabs",
+      "kind": "nav",
+      "refersTo": "tab-selected",
+      "description": "Sections of a record. Unshared sections show a lock and stay selectable.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Sara Ali's record\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Summary</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Prescriptions</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>Visits</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>Lab results</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 4px; overflow-x: auto; box-shadow: inset 0 -1px 0 var(--color-line, #d6e3df); font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); } .ds-tab { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border: none; border-bottom: 2px solid transparent; background: none; font: inherit; font-size: 0.9375rem; color: var(--color-ink-muted, #3e5a55); white-space: nowrap; cursor: pointer; transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-tab:hover { color: var(--color-ink, #13201e); border-bottom-color: var(--color-line-strong, #b5c9c3); } .ds-tab[aria-selected=\"true\"] { color: var(--color-id-800, #155e55); font-weight: 600; border-bottom-color: var(--color-id-700, #1b6e64); } .ds-tab:focus-visible { outline: 2px solid var(--color-focus, #c25e0c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Shell Bar",
+      "kind": "nav",
+      "refersTo": "shell-bar",
+      "description": "The green top bar: wordmark, role sections, National ID search, user.",
+      "html": "<header class=\"ds-bar\"><span class=\"ds-bar-mark\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/></svg>Smart HealthCare</span><nav class=\"ds-bar-nav\"><a class=\"ds-bar-item ds-bar-item-active\" href=\"#\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/></svg>Patients</a><a class=\"ds-bar-item\" href=\"#\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\"/><path d=\"m8.5 8.5 7 7\"/></svg>Prescriptions</a></nav><span class=\"ds-bar-user\"><span class=\"ds-bar-name\">Dr Karim Fathy</span><span class=\"ds-bar-role\">Doctor</span></span></header>",
+      "css": ".ds-bar { display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 24px; background: var(--color-id-900, #0f4c45); color: var(--color-on-bar, #ffffff); font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); } .ds-bar-mark { display: flex; align-items: center; gap: 8px; font-weight: 600; letter-spacing: -0.01em; } .ds-bar-mark svg { color: var(--color-on-bar-muted, #c3dcd6); } .ds-bar-nav { display: flex; align-self: stretch; gap: 4px; } .ds-bar-item { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 0.9375rem; color: var(--color-on-bar-muted, #c3dcd6); text-decoration: none; transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-bar-item:hover { background: var(--color-id-800, #155e55); color: var(--color-on-bar, #ffffff); } .ds-bar-item-active, .ds-bar-item-active:hover { background: none; color: var(--color-on-bar, #ffffff); font-weight: 600; } .ds-bar-item-active::after { content: \"\"; position: absolute; inset-inline: 12px; bottom: 0; height: 3px; border-radius: 2px 2px 0 0; background: var(--color-on-bar, #ffffff); } .ds-bar-item:focus-visible { outline: 2px solid var(--color-focus-on-bar, #ffd59e); outline-offset: 2px; border-radius: 4px; } .ds-bar-user { margin-inline-start: auto; display: flex; flex-direction: column; line-height: 1.25; } .ds-bar-name { font-size: 0.875rem; font-weight: 500; } .ds-bar-role { font-size: 0.75rem; color: var(--color-on-bar-muted, #c3dcd6); }"
+    },
+    {
+      "name": "Identity Band",
+      "kind": "card",
+      "refersTo": "identity-band",
+      "description": "Signature: the patient card with guilloche, the decoded National ID, access summary and critical facts.",
+      "html": "<section class=\"ds-band\"><svg class=\"ds-band-guilloche\" viewBox=\"0 0 320 90\" preserveAspectRatio=\"xMinYMid slice\" aria-hidden=\"true\"><path d=\"M0 14.0L8 17.4L16 18.7L24 17.7L32 16.2L40 15.8L48 16.5L56 16.6L64 14.7L72 11.2L80 8.6L88 8.5L96 10.7L104 13.0L112 13.9L120 13.6L128 13.8L136 15.8L144 18.5L152 19.9L160 18.6L168 15.4L176 12.7L184 11.8L192 12.4L200 12.4L208 11.0L216 9.3L224 9.2L232 11.7L240 15.4L248 17.9L256 18.0L264 16.7L272 16.0L280 16.6L288 17.4L296 16.5L304 13.5L312 10.0L320 8.4M0 27.5L8 30.6L16 32.8L24 32.4L32 29.7L40 26.9L48 25.8L56 26.2L64 26.1L72 24.6L80 22.3L88 21.5L96 23.2L104 26.8L112 29.6L120 30.3L128 29.5L136 29.0L144 29.8L152 31.1L160 30.8L168 28.1L176 24.4L184 22.1L192 22.4L200 24.2L208 25.5L216 25.3L224 24.8L232 25.8L240 28.7L248 31.8L256 32.9L264 31.3L272 28.5L280 26.7L288 26.6L296 26.9L304 25.9L312 23.5L320 21.4M0 41.6L8 42.7L16 44.4L24 44.8L32 42.6L40 39.0L48 36.1L56 35.7L64 37.0L72 38.1L80 37.8L88 36.9L96 37.5L104 40.2L112 43.7L120 45.6L128 44.9L136 42.5L144 40.7L152 40.5L160 40.9L168 40.0L176 37.4L184 34.7L192 34.1L200 36.2L208 39.5L216 41.5L224 41.7L232 41.2L240 41.8L248 43.7L256 45.2L264 44.4L272 41.3L280 37.8L288 36.1L296 36.6L304 37.8L312 37.8L320 36.8M0 56.1L8 54.5L16 54.3L24 54.9L32 54.2L40 51.7L48 48.5L56 47.0L64 48.3L72 51.2L80 53.3L88 53.8L96 53.4L104 54.0L112 56.2L120 58.3L128 58.4L136 55.9L144 52.4L152 50.2L160 50.2L168 51.0L176 50.9L184 49.5L192 48.5L200 49.6L208 52.9L216 56.4L224 57.9L232 56.9L240 55.2L248 54.6L256 55.2L264 55.4L272 53.7L280 50.3L288 47.6L296 47.4L304 49.5L312 52.1L320 53.1M0 70.1L8 66.8L16 64.4L24 64.0L32 64.5L40 64.3L48 62.7L56 61.0L64 61.4L72 64.3L80 67.9L88 70.0L96 69.7L104 68.4L112 68.0L120 68.8L128 69.4L136 68.1L144 64.8L152 61.6L160 60.5L168 61.9L176 64.1L184 65.2L192 64.9L200 64.9L208 66.5L216 69.5L224 71.8L232 71.5L240 68.8L248 65.9L256 64.6L264 64.9L272 65.0L280 63.7L288 61.5L296 60.6L304 62.2L312 65.7L320 68.7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.8\" vector-effect=\"non-scaling-stroke\"/></svg><div class=\"ds-band-inner\"><div><h3 class=\"ds-band-name\">Sara Ali</h3><p class=\"ds-band-meta\">Female · 36 years · Cairo · Blood type O+</p><div class=\"ds-nid\"><div class=\"ds-nid-part\"><span class=\"ds-nid-digits\"><i></i></span><span class=\"ds-nid-label\">Century</span></div><div class=\"ds-nid-part\"><span class=\"ds-nid-digits\"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class=\"ds-nid-label\">Birth date</span></div><div class=\"ds-nid-part\"><span class=\"ds-nid-digits\"><i></i><i></i></span><span class=\"ds-nid-label\">Governorate</span></div><div class=\"ds-nid-part\"><span class=\"ds-nid-digits\"><i></i>01</span><span class=\"ds-nid-label\">Serial</span></div><div class=\"ds-nid-part\"><span class=\"ds-nid-digits\">2</span><span class=\"ds-nid-label\">Sex</span><span class=\"ds-nid-meaning\">Female</span></div><div class=\"ds-nid-part\"><span class=\"ds-nid-digits\">7</span><span class=\"ds-nid-label\">Check</span></div></div><p class=\"ds-access\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/></svg>Shared with you by Sara Ali, no end date</p></div><div class=\"ds-band-facts\"><div class=\"ds-alert ds-alert-critical\"><span class=\"ds-alert-icon\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/></svg></span><div><p class=\"ds-alert-title\">Severe allergy: Amoxicillin</p><p class=\"ds-alert-body\">Hives and lip swelling (2019)</p></div></div></div></div></section>",
+      "css": ".ds-band { position: relative; overflow: hidden; border: 1px solid var(--color-id-200, #b9d3cc); border-radius: 10px; background: var(--color-id-50, #eaf1ef); color: var(--color-ink, #13201e); font-family: var(--font-sans, \"Noto Sans Variable\", \"Noto Sans Arabic Variable\", ui-sans-serif, system-ui, sans-serif); } .ds-band-guilloche { position: absolute; inset-inline-start: 0; top: 0; height: 100%; width: min(46rem, 100%); color: var(--color-id-700, #1b6e64); opacity: 0.28; pointer-events: none; mask-image: linear-gradient(to right, black 55%, transparent); } .ds-band-inner { position: relative; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); align-items: start; padding: 24px; } .ds-band-name { margin: 0; font-size: 1.75rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; } .ds-band-meta { margin: 4px 0 0; font-size: 0.9375rem; color: var(--color-ink-muted, #3e5a55); } .ds-nid { display: flex; flex-wrap: wrap; row-gap: 12px; margin-top: 20px; direction: ltr; font-variant-numeric: tabular-nums; } .ds-nid-part { display: flex; flex-direction: column; padding: 0 10px; border-inline-start: 1px solid var(--color-id-200, #b9d3cc); } .ds-nid-part:first-child { padding-inline-start: 0; border: none; } .ds-nid-digits { display: flex; align-items: center; height: 1em; font-size: 1.5rem; font-weight: 600; line-height: 1; } .ds-nid-digits i { display: inline-block; width: 0.42em; height: 0.14em; margin: 0 0.11em; border-radius: 9999px; background: color-mix(in srgb, var(--color-ink-faint, #56706b) 40%, transparent); } .ds-nid-label { margin-top: 8px; font-size: 0.75rem; line-height: 1rem; color: var(--color-ink-muted, #3e5a55); } .ds-nid-meaning { font-size: 0.8125rem; font-weight: 500; line-height: 1rem; } .ds-access { display: flex; align-items: center; gap: 6px; margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--color-id-200, #b9d3cc); font-size: 0.875rem; color: var(--color-ink-muted, #3e5a55); } .ds-access svg { color: var(--color-id-700, #1b6e64); } .ds-alert { display: flex; gap: 12px; padding: 14px; border: 1px solid; border-radius: 6px; } .ds-alert-critical { background: var(--color-critical-50, #fdf0ee); border-color: var(--color-critical-200, #eeb3ab); color: var(--color-critical-900, #7a1a10); } .ds-alert-icon { flex-shrink: 0; margin-top: 2px; color: var(--color-critical-700, #b42318); } .ds-alert-title { margin: 0; font-weight: 600; } .ds-alert-body { margin: 2px 0 0; font-size: 0.9375rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Card Behind Every Record",
+    "overview": "Smart HealthCare looks like the document every record is keyed to: the Egyptian National ID card. The top bar is the card's deep green. The page is a pale security-print grey-green. Work happens on white surfaces in green-black ink. Two details of the card come along, but only where they mean something: the guilloche line work sits behind the patient's name, and the 14-digit ID is printed as its labelled parts, like the line on the card.\n\nThe system is calm, dense and precise. Clinicians work fast and patients may be anxious, so nothing is decoration. Hierarchy comes from size, weight and thin 1px rules, not from colour or shadow. Red and amber are kept for clinical meaning. Every state is said in words and shown with an icon as well as a colour. One bilingual typeface carries English and Arabic, and every layout mirrors for right-to-left without a redesign.\n\nThe system refuses two looks: the white-and-teal clinic dashboard, and the cluttered government portal. Staff screens are dense desktop tools. Patient screens use the same components on a phone, with tables that stack and navigation in a bottom bar.",
+    "keyCharacteristics": [
+      "Deep ID green shell, pale green-grey ground, white working surfaces, green-black ink.",
+      "One typeface family (Noto Sans and Noto Sans Arabic), weights 400, 500 and 600 only, tabular figures for codes, IDs and dates.",
+      "1px rules and small radii (4px, 6px, 10px). Flat surfaces; shadows only on things that float.",
+      "Red and amber only for clinical meaning, always with an icon and words.",
+      "The decoded National ID and the guilloche identity band are the signature.",
+      "Mirrors for Arabic through `dir=\"rtl\"`; no left or right anywhere in the layout code.",
+      "WCAG 2.1 AA, checked by tests."
+    ],
+    "rules": [
+      {
+        "name": "The Clinical Meaning Rule",
+        "body": "Red and the warning amber appear only when they carry clinical meaning: an allergy, a safety warning, an emergency access, or an action that removes something. They are never used for branding, emphasis or decoration. The focus ring is the only other orange, and it only ever outlines.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Colour Alone Rule",
+        "body": "Every state pairs a tint, a rule and a text colour with its own icon shape and words. Alerts also say their tone (\"Critical\", \"Warning\", \"Done\", \"Note\") to screen readers.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tested Pair Rule",
+        "body": "Every text and background pair is listed in `frontend/src/ui/contrast.test.ts` (27 pairs today). Text needs 4.5:1. Control edges and focus rings need 3:1. A new pair gets a new line in that test.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Only Noto Sans and Noto Sans Arabic, at weights 400, 500 and 600. No second display face and no bold 700. If something needs more weight, it probably needs more size or more space.",
+        "section": "typography"
+      },
+      {
+        "name": "The 16px Floor Rule",
+        "body": "Running text and all inputs are 16px, because patients read on phones and phones zoom into smaller inputs. 15px is for dense interface text such as tables, tabs and buttons. 13px and 12px are for labels only, never for paragraphs.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Tables and anything with the `tabular` class use tabular figures, so codes (`RX-7Q2K-4M9D-X8TP`), IDs, dates and quantities line up. Code, ID and date columns do not wrap.",
+        "section": "typography"
+      },
+      {
+        "name": "The Logical Direction Rule",
+        "body": "Layout code never says left or right. Use logical utilities: `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `border-s`, `rounded-s`. Arabic then mirrors through `dir=\"rtl\"` with no extra work. `frontend/src/ui/direction.test.ts` fails the build on `ml-`, `pr-`, `left-`, `text-left`, `rounded-l`, `border-r` and the like. Digits of IDs and codes stay left-to-right inside Arabic text, and short facts such as \"O+\" sit in `<bdi>` so they keep their shape.",
+        "section": "layout"
+      },
+      {
+        "name": "The Thumb Reach Rule",
+        "body": "Below 1024px, navigation is a bottom bar within thumb reach. Each role has at most four sections so labels fit at 390px without shrinking. Notifications are a bell in the top bar, not a section.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Working Surface Rule",
+        "body": "Cards, tables, the identity band and the bars have no shadow at rest. A shadow means \"this is floating and will go away\". If it doesn't float, it doesn't get a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use logical utilities (`ms-`, `pe-`, `start-`, `end-`, `text-start`, `border-s`) for every layout direction, so Arabic mirrors through `dir=\"rtl\"`.",
+      "**Do** pair every clinical state with its icon shape and words, not colour alone.",
+      "**Do** add a line to `contrast.test.ts` for every new text and background pair: 4.5:1 for text, 3:1 for control edges and focus rings.",
+      "**Do** use Control Edge (#788e89) for the border of anything a person can type in or press.",
+      "**Do** show National IDs only through the `NationalId` component, and explain only the digits the viewer can see.",
+      "**Do** put allergies, chronic conditions and safety warnings in the identity band's critical facts column, above the tabs.",
+      "**Do** keep sections the patient hasn't shared visible as locked tabs, with a panel that says who can change it.",
+      "**Do** keep 16px for running text and inputs, and use tabular figures for codes, IDs, dates and quantities.",
+      "**Do** use the one motion: 180ms, ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`), colour changes on hover, a 6px rise for things that appear.",
+      "**Do** keep the signed-in person's name and role in the top bar wherever there is room."
+    ],
+    "donts": [
+      "**Don't** use left or right utilities (`ml-`, `pr-`, `left-`, `text-left`, `rounded-l`, `border-r`). The direction test fails the build.",
+      "**Don't** use red or the warning amber for branding, emphasis or decoration. They mean something clinical.",
+      "**Don't** use Strong Hairline (#b5c9c3) as the only edge of a control. It is a decorative rule (1.4:1).",
+      "**Don't** put shadows on cards, tables or the identity band. Shadows are only for dialogs and menus.",
+      "**Don't** use the guilloche anywhere except behind patient identity, and never as a raster image.",
+      "**Don't** rebuild masked National ID digits from other data, such as the date of birth.",
+      "**Don't** add a second typeface or use bold 700 for hierarchy.",
+      "**Don't** give a role more than four navigation sections.",
+      "**Don't** open a dialog for content that could sit on the page.",
+      "**Don't** drift toward the white-and-teal clinic dashboard or the cluttered government portal."
+    ]
+  }
+}
