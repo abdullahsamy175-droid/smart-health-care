@@ -77,7 +77,14 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The page should say **Server connected. Database: connected.**
+Open http://localhost:5173: it shows the sign-in page. To check the connection on its own, open
+http://localhost:5173/status, which should say **Server connected. Database: connected.**
+
+**Signing in during development:** the sign-in page has a "Demo accounts" list (development builds
+only) that fills in a seeded account (`npm run db:seed` in `backend/`, password
+`Demo-Health-2026`). Each role lands on its own home: `/patient`, `/doctor`, `/pharmacy`,
+`/hospital` or `/admin`. To try registration (`/register`) or staff activation (`/activate`), read
+the 6-digit code from the backend terminal: no email is sent in development.
 
 In development the app and the API share one address: Vite forwards `/graphql` and `/api` to the
 backend on port 4000. The sign-in cookie is restricted to the same site, so this is what lets it
@@ -101,6 +108,11 @@ with misspelled keys caught by the type check. Arabic can be added as `ar.ts` wi
 the page then switches to right-to-left on its own. Use direction-neutral Tailwind classes
 (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) instead of left/right; a test fails on any
 left/right class.
+
+**Sign-in:** the access token is kept in memory only (never in browser storage); after a reload
+the app gets a new one with the httpOnly refresh cookie. It signs out after 30 minutes without a
+click, key press or scroll in any tab, with a warning two minutes before. Tabs share one session:
+signing out in one signs out all. Details in [docs/AUTH.md](docs/AUTH.md).
 
 **Design system:** colours, type and spacing are Tailwind tokens in `frontend/src/styles.css`
 (described in [DESIGN.md](DESIGN.md)), and the shared components are in `frontend/src/ui/`. Open

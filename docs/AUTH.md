@@ -60,3 +60,11 @@ admin comes from the seed (Step 2.8). Password reset is not built yet.
 ## Local development
 
 The verification code is printed in the dev server log as `DEV ONLY: one-time code` (`devCode`).
+
+## In the web app (frontend/src/auth/)
+
+- The access token is kept in memory only (`session.ts`), never in localStorage or sessionStorage. On page load the app calls `refreshSession` with the cookie; `MISSING_TOKEN` simply means nobody is signed in.
+- `lib/apollo.ts` adds the `Authorization` header, renews a token that has under 30 seconds left before sending, and on `TOKEN_EXPIRED`, `SESSION_REVOKED` or `INVALID_TOKEN` renews and retries the request once. Any other `UNAUTHENTICATED` reason signs out and the sign-in page says why.
+- One refresh at a time, across tabs: a Web Lock (`shc-auth-refresh`) serialises refreshes, and the new session is posted to the other tabs on a BroadcastChannel (`shc-auth`), so a tab that waited for the lock uses it instead of refreshing again. Signing out is broadcast the same way.
+- Idle: clicks, key presses, scrolling and touches count as activity (pointer movement does not), shared between tabs through localStorage (`shc:last-activity`, a timestamp only). A warning appears at 28 minutes and the app signs out at 30, matching the server. While someone is active, the app renews at least every 10 minutes so the server's idle clock stays in step.
+- Signing out, or another person signing in, clears the Apollo cache, so nothing loaded for one person stays in memory for the next.
