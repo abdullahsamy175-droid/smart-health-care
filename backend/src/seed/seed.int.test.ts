@@ -1,0 +1,142 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { db } from '../db/client.js';
+import { auditLogs, breakGlassAccesses, consents, files, patients, prescriptions, users } from '../db/schema/index.js';
+import { verifyAuditChain } from '../services/audit/index.js';
+import { bootstrapAdmin } from '../services/admin/bootstrap.js';
+import { firstErrorCode, resetDatabase, startTestServer, type TestServer } from '../test/helpers.js';
+import { DEMO_PASSWORD, SeedRefusedError, demoNationalId, seedDemo } from './demo.js';
+import { isValidNationalId } from '../services/crypto/nationalId.js';
+
+let api: TestServer;
+beforeAll(async () => {
+  api = await startTestServer();
+});
+afterAll(async () => {
+  await api.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+const LOGIN = `mutation($e: String!, $p: String!) { login(email: $e, password: $p) { accessToken user { role } } }`;
+const ACTIVATE = `mutation($e: String!, $c: String!, $p: String!) { activateAccount(email: $e, code: $c, password: $p) { accessToken user { role } } }`;
+async function token(email: string, password = DEMO_PASSWORD) {
+  const r = await api.gql(LOGIN, { e: email, p: password });
+  if (!r.data) throw new Error(`login failed for ${email}: ${JSON.stringify(r.errors)}`);
+  return r.data.login.accessToken as string;
+}
+
+describe('first admin (npm run admin:create)', () => {
+  it('creates a pending admin who sets their own password with the one-time code', async () => {
+    const r = await bootstrapAdmin({ email: ' Root@Clinic.Example ', fullName: 'First Admin' });
+    expect(r).toMatchObject({ email: 'root@clinic.example', reissued: false });
+    expect(r.code).toMatch(/^\d{6}$/);
+    const [u] = await db.select().from(users).where(eq(users.id, r.userId));
+    expect(u).toMatchObject({ role: 'admin', status: 'pending_verification' });
+
+    // Nobody knows the password yet, so sign-in fails until activation.
+    expect(firstErrorCode(await api.gql(LOGIN, { e: r.email, p: 'anything-123' }))).toBeDefined();
+    const act = await api.gql(ACTIVATE, { e: r.email, c: r.code, p: 'my-own-secret-42' });
+    expect(act.errors).toBeUndefined();
+    expect(act.data!.activateAccount.user.role).toBe('admin');
+    expect((await api.gql(LOGIN, { e: r.email, p: 'my-own-secret-42' })).data!.login.user.role).toBe('admin');
+
+    // Only the first admin: once one is active, the command refuses.
+    await expect(bootstrapAdmin({ email: 'second@clinic.example', fullName: 'Second' })).rejects.toMatchObject({ extensions: { code: 'CONFLICT' } });
+    const [created] = await db.select().from(auditLogs).where(eq(auditLogs.entityId, r.userId));
+    expect(created).toMatchObject({ action: 'create', actorUserId: null, details: { event: 'bootstrap_admin_created', role: 'admin' } });
+    expect((await verifyAuditChain()).valid).toBe(true);
+  });
+
+  it('re-running for a pending admin issues a new code and retires the old one', async () => {
+    const first = await bootstrapAdmin({ email: 'root@clinic.example', fullName: 'First Admin' });
+    const again = await bootstrapAdmin({ email: 'root@clinic.example', fullName: 'First Admin' });
+    expect(again).toMatchObject({ userId: first.userId, reissued: true });
+    if (first.code !== again.code) {
+      expect(firstErrorCode(await api.gql(ACTIVATE, { e: 'root@clinic.example', c: first.code, p: 'my-own-secret-42' }))).toBeDefined();
+    }
+    expect((await api.gql(ACTIVATE, { e: 'root@clinic.example', c: again.code, p: 'my-own-secret-42' })).errors).toBeUndefined();
+  });
+
+  it('rejects bad input and emails that belong to someone else', async () => {
+    await expect(bootstrapAdmin({ email: 'not-an-email', fullName: 'X' })).rejects.toMatchObject({ extensions: { code: 'BAD_USER_INPUT' } });
+    await expect(bootstrapAdmin({ email: 'a@b.example', fullName: '' })).rejects.toMatchObject({ extensions: { code: 'BAD_USER_INPUT' } });
+    await db.insert(users).values({ email: 'taken@b.example', passwordHash: 'x', fullName: 'Patient', role: 'patient', status: 'active' });
+    await expect(bootstrapAdmin({ email: 'taken@b.example', fullName: 'X' })).rejects.toMatchObject({ extensions: { code: 'CONFLICT' } });
+  });
+});
+
+describe('demo seed (npm run db:seed)', () => {
+  it('generates format-valid synthetic National IDs', () => {
+    expect(isValidNationalId(demoNationalId('1990-03-14', '01', 1, 'female'))).toBe(true);
+    expect(isValidNationalId(demoNationalId('2001-09-17', '21', 6, 'male'))).toBe(true);
+  });
+
+  it('builds a consistent world through the real services', { timeout: 120_000 }, async () => {
+    const summary = await seedDemo();
+    expect(summary.accounts).toHaveLength(18); // admin, 5 doctors, 3 hospital staff, 2 pharmacists, 7 patients
+    expect(new Set(summary.accounts.map((a) => a.role))).toEqual(new Set(['admin', 'doctor', 'hospital_staff', 'pharmacist', 'patient']));
+
+    // The whole history is in an intact audit chain.
+    const chain = await verifyAuditChain();
+    expect(chain.valid).toBe(true);
+    expect(chain.checkedRows).toBeGreaterThan(100);
+
+    // Every account signs in with the demo password and is active.
+    for (const a of summary.accounts) {
+      const r = await api.gql(LOGIN, { e: a.email, p: DEMO_PASSWORD });
+      expect(r.errors, a.email).toBeUndefined();
+      expect(r.data!.login.user.role).toBe(a.role);
+    }
+
+    // Sara sees her own record, with the allergy that matters for prescribing.
+    const sara = await api.gql(`{ myRecord { demographics { firstName governorate } allergies { allergen severity } chronicConditions { conditionName } prescriptions { status } } myConsents { granteeName status } }`, {}, { token: await token('sara.ali@demo.test') });
+    expect(sara.errors).toBeUndefined();
+    expect(sara.data!.myRecord.demographics).toEqual({ firstName: 'Sara', governorate: 'Cairo' });
+    expect(sara.data!.myRecord.allergies).toContainEqual({ allergen: 'Amoxicillin', severity: 'severe' });
+    expect(sara.data!.myRecord.prescriptions.map((p: { status: string }) => p.status).sort()).toEqual(['dispensed', 'issued']);
+
+    // Prescription codes behave as described in the summary.
+    const pharm = await token('omar.pharm@demo.test');
+    const LOOKUP = `query($c: String!) { prescriptionByCode(code: $c) { signatureValid allergyAlerts { medication } prescription { status } } }`;
+    const statuses = [];
+    for (const { code } of summary.prescriptionCodes) {
+      const r = await api.gql(LOOKUP, { c: code }, { token: pharm });
+      expect(r.errors, code).toBeUndefined();
+      expect(r.data!.prescriptionByCode.signatureValid).toBe(true);
+      statuses.push(r.data!.prescriptionByCode.prescription.status);
+    }
+    expect(statuses).toEqual(['issued', 'partially_dispensed', 'issued', 'issued', 'cancelled']);
+    const ali = await api.gql(LOOKUP, { c: summary.prescriptionCodes[3]!.code }, { token: pharm });
+    expect(ali.data!.prescriptionByCode.allergyAlerts).toEqual([{ medication: 'Acetylsalicylic acid' }]);
+    expect(await db.$count(auditLogs, eq(auditLogs.action, 'interaction_override'))).toBe(1);
+
+    // Hoda's self-registration was linked to the record the hospital desk created.
+    const hoda = await db.select().from(patients).where(eq(patients.firstName, 'Hoda'));
+    expect(hoda).toHaveLength(1);
+    expect(hoda[0]!.userId).not.toBeNull();
+    expect(await db.$count(patients)).toBe(8);
+    expect((await db.select().from(patients).where(eq(patients.firstName, 'Ali')))[0]!.userId).toBeNull();
+
+    // Emergency access was reviewed; Fatma revoked one consent.
+    const [bg] = await db.select().from(breakGlassAccesses);
+    expect(bg!.reviewOutcome).toMatch(/^justified/);
+    expect(await db.$count(consents, eq(consents.status, 'revoked'))).toBe(1);
+
+    // The lab PDF is stored, intact and downloadable by its patient.
+    const [f] = await db.select().from(files);
+    const res = await fetch(`${api.url.replace(/\/graphql$/, '')}/api/files/${f!.id}`, { headers: { authorization: `Bearer ${await token('youssef.adel@demo.test')}` } });
+    expect(res.status).toBe(200);
+    expect(Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString()).toBe('%PDF-');
+
+    // Cancelled prescriptions stay cancelled; nothing is deleted.
+    expect(await db.$count(prescriptions)).toBe(8); // Sara 2, Youssef 1, Mariam 2 (one cancelled), Mahmoud 1, Fatma 1, Ali 1
+  });
+
+  it('refuses a database that already has data', { timeout: 120_000 }, async () => {
+    await bootstrapAdmin({ email: 'root@clinic.example', fullName: 'Real Admin' });
+    await expect(seedDemo()).rejects.toBeInstanceOf(SeedRefusedError);
+    expect(await db.$count(users)).toBe(1);
+  });
+});

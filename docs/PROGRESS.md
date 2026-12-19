@@ -16,7 +16,11 @@
   - Every record section is checked by consent and audited.
   - Prescriptions are signed and checked for allergies and duplicates.
   - 256 tests pass, including real HTTP uploads.
-- [ ] 2.8 Synthetic seed data
+- [x] 2.8 Synthetic seed data. Verified 2026-12-19; see [SEED.md](SEED.md).
+  - `npm run db:seed` fills an empty dev database through the real services: 3 hospitals, 2 pharmacies, 17 medicines, 18 demo accounts and 9 patients' history. The audit chain verifies.
+  - `npm run admin:create` creates the first admin of a real installation; that person sets their own password with a one-time code.
+  - Fixed an intermittent access refusal found while testing the seed: a backwards step of the database clock could briefly hide a consent created a moment earlier.
+  - 263 tests pass on three runs; the seed test passed 10 runs in a row.
 - [ ] 2.9 Automated tests
 
 ### Notes

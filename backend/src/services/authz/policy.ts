@@ -161,6 +161,17 @@ export async function loadActorProfile(auth: Pick<AuthInfo, 'userId' | 'role'>):
 type At = Date | undefined;
 const nowSql = (at: At) => at ?? sql`now()`;
 
+/**
+ * "Has it started?" grantedAt/startedAt are stamped by the database at creation. When the
+ * database clock is stepped backwards (time sync, a VM clock correction: we measured steps of
+ * ~200 ms and drift of ~1 s under Docker), something created a moment ago briefly has a start
+ * time after now(), and a strict `start <= now()` would refuse a patient's brand-new consent
+ * while the doctor waits. A minute of slack absorbs that; a start genuinely in the future
+ * (hours or days) is still ignored. A check at a fixed moment (`at`) stays strict.
+ */
+const CLOCK_SLACK = sql`interval '1 minute'`;
+const startedBy = (column: Parameters<typeof lte>[0], at: At) => (at ? lte(column, at) : lte(column, sql`now() + ${CLOCK_SLACK}`));
+
 /** Scopes from consents that are active now and name this user, their hospital(s) or pharmacy. */
 export async function applicableConsentScopes(
   actor: ActorProfile,
@@ -182,7 +193,7 @@ export async function applicableConsentScopes(
         eq(consents.patientId, patientId),
         eq(consents.status, 'active'),
         isNull(consents.revokedAt),
-        lte(consents.grantedAt, now),
+        startedBy(consents.grantedAt, at),
         or(isNull(consents.expiresAt), gt(consents.expiresAt, now)),
         or(...grantee),
       ),
@@ -201,7 +212,7 @@ export async function hasActiveBreakGlass(actor: ActorProfile, patientId: string
       and(
         eq(breakGlassAccesses.patientId, patientId),
         eq(breakGlassAccesses.userId, actor.userId),
-        lte(breakGlassAccesses.startedAt, now),
+        startedBy(breakGlassAccesses.startedAt, at),
         gt(breakGlassAccesses.expiresAt, now),
       ),
     )

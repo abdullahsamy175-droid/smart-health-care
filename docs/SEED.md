@@ -1,0 +1,107 @@
+# Smart HealthCare – Demo data and the first admin
+
+## Demo data (development only)
+
+```powershell
+cd backend
+npm run db:migrate
+npm run db:seed
+```
+
+This fills an **empty** development database with synthetic data for building the frontend and for
+demos. Everything is made up: the names, licence numbers, clinical history and National IDs. The
+National IDs only follow the 14-digit format so the app accepts them, and their sequence digits
+start at 9. The lab report PDF says on its face that it is synthetic.
+
+The seed goes through the same services as the API rather than writing to tables directly. So the
+data behaves like real use: every step is in the audit chain (`npm run audit:verify` passes),
+National IDs are encrypted, prescriptions are signed, patients get notifications, and the consent
+rules are enforced as the data is created.
+
+The seed refuses to run:
+- in production (`NODE_ENV=production`)
+- on a database that already has users or hospitals
+
+### Accounts
+
+Every demo account signs in with the password **`Demo-Health-2026`**.
+
+| Role | Email | Who |
+|---|---|---|
+| Admin | `admin@demo.test` | Hana Mostafa |
+| Doctor | `dr.amal@demo.test` | Dr Amal Hassan, Internal Medicine, Nile Valley and Delta University |
+| Doctor | `dr.karim@demo.test` | Dr Karim Fathy, Cardiology, Nile Valley |
+| Doctor | `dr.laila@demo.test` | Dr Laila Nasser, Family Medicine, Alexandria Coastal |
+| Doctor | `dr.tarek@demo.test` | Dr Tarek Saleh, Endocrinology, private clinic (no hospital) |
+| Doctor | `dr.nour@demo.test` | Dr Nour Ibrahim, Emergency Medicine, Nile Valley |
+| Hospital staff | `mona.records@demo.test` | Mona Records, records and intake, Nile Valley |
+| Hospital staff | `ahmed.lab@demo.test` | Ahmed Lab, laboratory, Nile Valley |
+| Hospital staff | `rania.desk@demo.test` | Rania Desk, reception, Alexandria Coastal |
+| Pharmacist | `omar.pharm@demo.test` | Omar Farouk, Lotus Pharmacy (Cairo) |
+| Pharmacist | `yasmin.pharm@demo.test` | Yasmin Adel, Sea Breeze Pharmacy (Alexandria) |
+| Patient | `sara.ali@demo.test` | Sara Ali |
+| Patient | `youssef.adel@demo.test` | Youssef Adel |
+| Patient | `mariam.khaled@demo.test` | Mariam Khaled |
+| Patient | `mahmoud.ibrahim@demo.test` | Mahmoud Ibrahim |
+| Patient | `fatma.hassan@demo.test` | Fatma Hassan |
+| Patient | `omar.sherif@demo.test` | Omar Sherif |
+| Patient | `hoda.samir@demo.test` | Hoda Samir |
+
+Ali Mostafa is a ninth person in the data. He was registered at the Nile Valley desk and has no
+app account.
+
+### What each patient shows
+
+| Patient | Shows |
+|---|---|
+| Sara Ali | Asthma; severe amoxicillin allergy; shares her record with Nile Valley and part of it with Dr Karim; one prescription dispensed, one ready |
+| Youssef Adel | Diabetes and hypertension; a lab report with a PDF and flagged results; a prescription partly dispensed (one medicine out of stock) |
+| Mariam Khaled | Bronchitis; a prescription cancelled for a wrong dose and reissued |
+| Mahmoud Ibrahim | Atrial fibrillation on warfarin; ibuprofen allergy. Brought unconscious to Nile Valley, where Dr Nour used emergency access. The admin reviewed it as justified, and Mahmoud sees it in his access log and notifications |
+| Fatma Hassan | Gave Dr Karim access, then revoked it |
+| Omar Sherif | A new account with an empty record |
+| Hoda Samir | Registered at the Alexandria desk first, then signed up with the same National ID, so her account was linked to that record |
+| Ali Mostafa (no account) | Chest pain at the emergency department. He has a life-threatening aspirin allergy, and Dr Nour overrode the safety warning with a reason; the pharmacist sees the allergy alert |
+
+### Prescription codes
+
+Codes are random, so they differ on every seed. `npm run db:seed` prints the ones worth trying at
+the pharmacy:
+- ready to dispense
+- partly dispensed
+- with an allergy alert
+- cancelled (refused)
+
+### Seeding again
+
+The seed only fills an empty database. To start over, delete the development database and
+recreate it. This deletes all development data. Never do it on a shared or production server.
+
+```powershell
+docker exec smart-healthcare-db dropdb -U postgres --force smart_healthcare
+docker exec smart-healthcare-db createdb -U postgres smart_healthcare
+Remove-Item -Recurse -Force backend\uploads -ErrorAction SilentlyContinue
+cd backend
+npm run db:migrate
+npm run db:seed
+```
+
+## The first admin (real deployments)
+
+A real installation starts with no accounts, and only an admin can create staff. Create the first
+admin on the server:
+
+```powershell
+cd backend
+npm run admin:create -- --email admin@your-hospital.example --name "Full Name"
+```
+
+1. The command prints a 6-digit code, valid for 10 minutes.
+2. Give the code only to that person.
+3. They activate the account and choose their own password with
+   `activateAccount(email, code, password)`, or later with the app's activation screen.
+
+No password is typed on the command line or known to whoever ran it. If the code expires, run the
+same command again to get a new one. Once an admin is active, the command refuses: further admins
+and all staff are invited from the app (`createStaffAccount`). The account's creation is recorded in
+the audit chain with no acting user (`details.event = bootstrap_admin_created`).

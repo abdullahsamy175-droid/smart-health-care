@@ -32,7 +32,9 @@ export function sendOtp(message: OtpMessage): Promise<void> {
   return sender(message);
 }
 
-/** Swap the delivery mechanism (real provider in Phase 7). */
-export function setOtpSender(next: OtpSender): void {
+/** Swap the delivery mechanism (real provider in Phase 7). Returns the previous one. */
+export function setOtpSender(next: OtpSender): OtpSender {
+  const previous = sender;
   sender = next;
+  return previous;
 }

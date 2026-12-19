@@ -34,6 +34,7 @@ cd backend
 copy .env.example .env   # then fill in DATABASE_URL and the secrets
 npm install
 npm run db:migrate       # creates all tables (safe to re-run)
+npm run db:seed          # optional: synthetic demo data and accounts (empty database only)
 npm run dev
 ```
 
@@ -54,6 +55,8 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm run build` / `npm start` | Compile to `dist/` and run it |
 | `npm run db:generate` / `db:migrate` | Create a migration from schema changes / apply pending migrations |
 | `npm run db:studio` | Browse the database |
+| `npm run db:seed` | Fill an empty development database with synthetic demo data ([docs/SEED.md](docs/SEED.md)) |
+| `npm run admin:create -- --email … --name "…"` | Create the first admin of a real installation ([docs/SEED.md](docs/SEED.md)) |
 | `npm run audit:verify` | Check the audit log's hash chain for tampering |
 | `npm test` | All tests (needs the Postgres container running) |
 | `npm run test:unit` / `test:integration` | Only unit tests / only database tests |

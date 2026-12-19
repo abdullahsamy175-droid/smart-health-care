@@ -15,7 +15,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx src/scripts/seed.ts",
     "audit:verify": "tsx src/scripts/verifyAuditChain.ts",
+    "admin:create": "tsx src/scripts/createAdmin.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration"

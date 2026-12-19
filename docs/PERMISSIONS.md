@@ -70,7 +70,7 @@ audit logs and break-glass events.
 - Consent can never widen a role: a pharmacy given `diagnoses` still cannot read diagnoses.
 - Revoking a consent takes effect on the next request.
 - Break-glass requires a reason (at least 10 characters), is time-limited, is always audited (Step 2.6) and reviewed by an admin.
-- Time windows are checked against the database clock.
+- Time windows are checked against the database clock. A consent or emergency access counts from the moment it is created, with one minute of slack on its start time. Without it, a backwards clock correction (measured at up to ~200 ms under Docker) could briefly refuse a consent the patient has just given. A start time hours or days ahead is still ignored, and expiry is exact.
 
 ### Denial reasons (`extensions.reason` on `FORBIDDEN`)
 

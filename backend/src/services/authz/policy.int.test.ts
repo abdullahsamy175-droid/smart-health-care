@@ -192,6 +192,15 @@ describe('consent', () => {
     expect(await readableCategories(w.actors.docElsewhere, w.p1)).toEqual([]);
   });
 
+  it('a consent created just before a backwards clock step still counts', async () => {
+    const doc = w.actors.docElsewhere;
+    // As if the database clock was stepped back 2 s right after the consent was stamped.
+    await grant(w, w.p1, { doctorId: doc.doctorId! }, ['diagnoses'], { grantedAt: sql`now() + interval '2 seconds'` as never });
+    expect((await decidePatientAccess(doc, w.p1, 'diagnoses', 'read')).allowed).toBe(true);
+    // Evaluated at a fixed earlier moment, it had not started yet.
+    expect((await decidePatientAccess(doc, w.p1, 'diagnoses', 'read', new Date(Date.now() - 60_000))).allowed).toBe(false);
+  });
+
   it('revoking takes effect immediately', async () => {
     const c = await grant(w, w.p1, { doctorId: w.actors.docElsewhere.doctorId! }, ['diagnoses']);
     expect((await allowed(w.actors.docElsewhere, w.p1, 'diagnoses')).allowed).toBe(true);
