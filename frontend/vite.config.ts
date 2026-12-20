@@ -9,6 +9,8 @@ const API = process.env.API_URL ?? 'http://localhost:4000';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The end-to-end tests run a second dev server beside `npm run dev`, with its own cache.
+  cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite',
   server: {
     port: 5173,
     strictPort: true,

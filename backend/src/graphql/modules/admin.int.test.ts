@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../db/client.js';
 import { users } from '../../db/schema/index.js';
@@ -231,3 +231,52 @@ describe('notifications', () => {
     expect(unread.data!.myNotifications).toEqual([]);
   });
 });
+
+describe('admin console views', () => {
+  const STAFF = `query($f: StaffFilter) { staffAccounts(filter: $f) { fullName role status specialty jobTitle licenseNumber doctorId hospitals { name } pharmacy { name } } }`;
+
+  it('lists staff with where they work, never patients, and filters them', async () => {
+    const all = await api.gql(STAFF, {}, { token: w.admin.token });
+    expect(all.errors).toBeUndefined();
+    const byName = Object.fromEntries(all.data!.staffAccounts.map((s: { fullName: string }) => [s.fullName, s]));
+    expect(Object.keys(byName)).toEqual(['Admin User', 'Dr Amal Hassan', 'Dr Karim Fathy', 'Mona Records', 'Omar Pharmacist']);
+    expect(byName['Dr Amal Hassan']).toMatchObject({ role: 'doctor', specialty: 'Internal Medicine', licenseNumber: 'D-001', hospitals: [{ name: 'Nile General' }], pharmacy: null });
+    expect(byName['Dr Karim Fathy'].hospitals).toEqual([]);
+    expect(byName['Mona Records']).toMatchObject({ role: 'hospital_staff', jobTitle: 'Records', hospitals: [{ name: 'Nile General' }], doctorId: null });
+    expect(byName['Omar Pharmacist']).toMatchObject({ role: 'pharmacist', pharmacy: { name: 'Lotus Pharmacy' }, hospitals: [] });
+
+    const doctors = await api.gql(STAFF, { f: { role: 'doctor', search: 'karim' } }, { token: w.admin.token });
+    expect(doctors.data!.staffAccounts.map((s: { fullName: string }) => s.fullName)).toEqual(['Dr Karim Fathy']);
+    expect(firstErrorCode(await api.gql(STAFF, {}, { token: w.staff.token }))).toBe('FORBIDDEN');
+  });
+
+  it('resends an invitation only while it is waiting, and audits it', async () => {
+    const r = await api.gql(CREATE_STAFF, { i: { role: 'pharmacist', email: 'new.pharm@example.test', fullName: 'New Pharmacist', pharmacyId: w.pharmacyId } }, { token: w.admin.token });
+    const id = r.data!.createStaffAccount.id;
+    const RESEND = `mutation($u: ID!) { resendStaffInvitation(userId: $u) }`;
+    // The first code was just sent, so a second one must wait.
+    expect(firstErrorCode(await api.gql(RESEND, { u: id }, { token: w.admin.token }))).toBe('RATE_LIMITED');
+    await db.execute(sql`update one_time_codes set created_at = now() - interval '5 minutes' where user_id = ${id}`);
+    const before = testOutbox.length;
+    expect((await api.gql(RESEND, { u: id }, { token: w.admin.token })).data!.resendStaffInvitation).toBe(true);
+    expect(testOutbox.length).toBe(before + 1);
+    expect(testOutbox.at(-1)!.to).toBe('new.pharm@example.test');
+    const events = await api.gql(`query($u: ID!) { auditEvents(filter: { actorUserId: $u, action: "update" }) { entityId actorName details } }`, { u: w.admin.userId }, { token: w.admin.token });
+    expect(events.data!.auditEvents[0]).toEqual({ entityId: id, actorName: 'Admin User', details: { event: 'invitation_resent' } });
+
+    expect(firstErrorCode(await api.gql(RESEND, { u: w.docA.userId }, { token: w.admin.token }))).toBe('CONFLICT');
+    expect(firstErrorCode(await api.gql(RESEND, { u: w.patient1.userId }, { token: w.admin.token }))).toBe('NOT_FOUND');
+    expect(firstErrorCode(await api.gql(RESEND, { u: id }, { token: w.docA.token }))).toBe('FORBIDDEN');
+  });
+
+  it('shows who used emergency access, and who reviewed it with what notes', async () => {
+    await api.gql(`mutation($p: ID!) { breakGlass(patientId: $p, reason: "Unconscious patient brought to the emergency room", durationMinutes: 30) { id } }`, { p: w.p2 }, { token: w.docB.token });
+    const Q = `{ breakGlassAccesses(unreviewedOnly: false) { id doctorUserId doctorName outcome reviewNotes reviewedByName reviewedAt } }`;
+    const [open] = (await api.gql(Q, {}, { token: w.admin.token })).data!.breakGlassAccesses;
+    expect(open).toMatchObject({ doctorUserId: w.docB.userId, doctorName: 'Dr Karim Fathy', outcome: null, reviewNotes: null, reviewedByName: null, reviewedAt: null });
+    await api.gql(`mutation($id: ID!) { reviewBreakGlass(id: $id, outcome: not_justified, notes: "Patient was conscious and could have been asked.") { id } }`, { id: open.id }, { token: w.admin.token });
+    const [done] = (await api.gql(Q, {}, { token: w.admin.token })).data!.breakGlassAccesses;
+    expect(done).toMatchObject({ outcome: 'not_justified', reviewNotes: 'Patient was conscious and could have been asked.', reviewedByName: 'Admin User' });
+  });
+});
+

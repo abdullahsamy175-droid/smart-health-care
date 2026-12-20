@@ -1,0 +1,77 @@
+# End-to-end and accessibility tests: the real app and API on a freshly seeded database, driven in
+# Chromium by Playwright (frontend/e2e). Synthetic demo data and test-only keys only.
+name: End-to-end
+
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', 'backend/**', '.github/workflows/e2e.yml']
+  pull_request:
+    paths: ['frontend/**', 'backend/**', '.github/workflows/e2e.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: smart_healthcare
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # CI-only server. The end-to-end backend creates smart_healthcare_e2e_test on it.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smart_healthcare
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install the backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Install the frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end and accessibility tests
+        working-directory: frontend
+        run: npm run e2e
+
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            frontend/e2e-report/
+            frontend/e2e-results/
+          if-no-files-found: ignore
+          retention-days: 14

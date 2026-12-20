@@ -5,7 +5,7 @@ import { PageHeader } from '../../app/PageHeader';
 import { PageError } from '../../app/PageStatus';
 import type { HospitalLabOrdersQuery as OrdersResult } from '../../gql/graphql';
 import { HospitalLabOrdersQuery } from '../../hospital/documents';
-import { useArrivalNotice } from '../../hospital/useArrivalNotice';
+import { useArrivalNotice } from '../../app/useArrivalNotice';
 import { useMyHospital } from '../../hospital/useMyHospital';
 import { formatDate, formatTime } from '../../lib/format';
 import { Alert } from '../../ui/Alert';

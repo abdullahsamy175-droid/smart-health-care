@@ -2,7 +2,8 @@
  * Administration: organisations, staff accounts, account status, break-glass review and the
  * audit trail. Admins never see clinical content (report §1.4): nothing here returns it.
  */
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNull, lte, ne, or } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { db } from '../../db/client.js';
 import {
@@ -18,9 +19,10 @@ import {
   pharmacyStaff,
   users,
 } from '../../db/schema/index.js';
+import { AppError } from '../../graphql/errors.js';
 import { logger } from '../../lib/logger.js';
 import { randomToken } from '../../lib/crypto.js';
-import { issueOtp } from '../auth/otp.js';
+import { issueOtp, resendWaitSeconds } from '../auth/otp.js';
 import { sendOtp } from '../auth/otpDelivery.js';
 import { hashPassword } from '../auth/password.js';
 import { revokeAllForUser } from '../auth/sessions.js';
@@ -260,6 +262,105 @@ export function listUsers(raw: unknown) {
     .offset(f.offset);
 }
 
+// ── Staff list ────────────────────────────────────────────────────────────
+
+const StaffFilterSchema = paging.extend({
+  role: z.enum(['doctor', 'hospital_staff', 'pharmacist', 'admin']).nullish(),
+  status: z.enum(['pending_verification', 'active', 'suspended', 'deactivated']).nullish(),
+  search: z.string().trim().max(100).nullish(),
+});
+
+/** Staff accounts with where they work. Patients are never listed here. */
+export async function listStaff(raw: unknown) {
+  const f = parseInput(StaffFilterSchema, raw ?? {});
+  const like = f.search ? `%${f.search.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : null;
+  const rows = await db
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+      email: users.email,
+      phone: users.phone,
+      role: users.role,
+      status: users.status,
+      createdAt: users.createdAt,
+      lastLoginAt: users.lastLoginAt,
+      doctorId: doctors.id,
+      specialty: doctors.specialty,
+      doctorLicense: doctors.licenseNumber,
+      jobTitle: hospitalStaff.jobTitle,
+      staffHospitalId: hospitalStaff.hospitalId,
+      pharmacyId: pharmacyStaff.pharmacyId,
+      pharmacistLicense: pharmacyStaff.licenseNumber,
+    })
+    .from(users)
+    .leftJoin(doctors, eq(doctors.userId, users.id))
+    .leftJoin(hospitalStaff, eq(hospitalStaff.userId, users.id))
+    .leftJoin(pharmacyStaff, eq(pharmacyStaff.userId, users.id))
+    .where(
+      and(
+        ne(users.role, 'patient'),
+        f.role ? eq(users.role, f.role) : undefined,
+        f.status ? eq(users.status, f.status) : undefined,
+        like ? or(ilike(users.email, like), ilike(users.fullName, like)) : undefined,
+      ),
+    )
+    .orderBy(asc(users.fullName))
+    .limit(f.limit)
+    .offset(f.offset);
+
+  const doctorIds = rows.flatMap((r) => (r.doctorId ? [r.doctorId] : []));
+  const links = doctorIds.length
+    ? await db
+        .select({ doctorId: doctorHospitals.doctorId, hospital: hospitals })
+        .from(doctorHospitals)
+        .innerJoin(hospitals, eq(hospitals.id, doctorHospitals.hospitalId))
+        .where(inArray(doctorHospitals.doctorId, doctorIds))
+        .orderBy(asc(hospitals.name))
+    : [];
+  const staffHospitalIds = [...new Set(rows.flatMap((r) => (r.staffHospitalId ? [r.staffHospitalId] : [])))];
+  const staffHospitals = new Map(
+    (staffHospitalIds.length ? await db.select().from(hospitals).where(inArray(hospitals.id, staffHospitalIds)) : []).map((h) => [h.id, h]),
+  );
+  const pharmacyIds = [...new Set(rows.flatMap((r) => (r.pharmacyId ? [r.pharmacyId] : [])))];
+  const pharmacyById = new Map(
+    (pharmacyIds.length ? await db.select().from(pharmacies).where(inArray(pharmacies.id, pharmacyIds)) : []).map((p) => [p.id, p]),
+  );
+
+  return rows.map(({ doctorLicense, pharmacistLicense, staffHospitalId, pharmacyId, ...r }) => ({
+    ...r,
+    licenseNumber: doctorLicense ?? pharmacistLicense,
+    hospitals: r.doctorId
+      ? links.filter((l) => l.doctorId === r.doctorId).map((l) => l.hospital)
+      : staffHospitalId && staffHospitals.has(staffHospitalId)
+        ? [staffHospitals.get(staffHospitalId)!]
+        : [],
+    pharmacy: pharmacyId ? (pharmacyById.get(pharmacyId) ?? null) : null,
+  }));
+}
+
+/** Sends a new activation code to someone invited who has not activated their account yet. */
+export async function resendStaffInvitation(caller: Caller, raw: unknown) {
+  const input = parseInput(z.object({ userId: uuid('user id') }), raw);
+  const [user] = await db.select().from(users).where(eq(users.id, input.userId));
+  if (!user || user.role === 'patient') throw notFound('Staff account');
+  if (user.status !== 'pending_verification') throw conflict('This account is already activated.');
+  const wait = await resendWaitSeconds(db, user.id, 'email_verification');
+  if (wait > 0) {
+    throw new AppError('RATE_LIMITED', `Please wait ${wait} seconds before sending another code.`, { retryAfterSeconds: wait });
+  }
+  const code = await db.transaction(async (tx) => {
+    const issued = await issueOtp(tx, user.id, 'email_verification');
+    await audit(tx, caller, { action: 'update', entityType: 'user', entityId: user.id, details: { event: 'invitation_resent' } });
+    return issued;
+  });
+  try {
+    await sendOtp({ to: user.email, purpose: 'email_verification', code });
+  } catch (err) {
+    logger.error({ err }, 'Failed to deliver staff invitation code');
+  }
+  return true;
+}
+
 export async function addDoctorToHospital(caller: Caller, raw: unknown) {
   const input = parseInput(z.object({ doctorId: uuid('doctor id'), hospitalId: uuid('hospital id') }), raw);
   const [d] = await db.select({ id: doctors.id }).from(doctors).where(eq(doctors.id, input.doctorId));
@@ -288,6 +389,7 @@ export async function removeDoctorFromHospital(caller: Caller, raw: unknown) {
 
 // ── Break-glass review ────────────────────────────────────────────────────
 
+const reviewer = alias(users, 'reviewer');
 const breakGlassView = () =>
   db
     .select({
@@ -300,9 +402,11 @@ const breakGlassView = () =>
       expiresAt: breakGlassAccesses.expiresAt,
       reviewedAt: breakGlassAccesses.reviewedAt,
       reviewOutcome: breakGlassAccesses.reviewOutcome,
+      reviewedByName: reviewer.fullName,
     })
     .from(breakGlassAccesses)
-    .innerJoin(users, eq(users.id, breakGlassAccesses.userId));
+    .innerJoin(users, eq(users.id, breakGlassAccesses.userId))
+    .leftJoin(reviewer, eq(reviewer.id, breakGlassAccesses.reviewedBy));
 
 export function listBreakGlass(raw: unknown) {
   const f = parseInput(paging.extend({ unreviewedOnly: z.boolean().default(true) }), raw ?? {});
@@ -356,8 +460,9 @@ const AuditFilterSchema = paging.extend({
 export function listAuditEvents(raw: unknown) {
   const f = parseInput(AuditFilterSchema, raw ?? {});
   return db
-    .select()
+    .select({ ...getTableColumns(auditLogs), actorName: users.fullName })
     .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
     .where(
       and(
         f.patientId ? eq(auditLogs.patientId, f.patientId) : undefined,

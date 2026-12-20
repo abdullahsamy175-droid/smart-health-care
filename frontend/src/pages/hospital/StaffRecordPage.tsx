@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import { PageError, PageLoading } from '../../app/PageStatus';
 import type { RecordCategory } from '../../gql/graphql';
-import { useArrivalNotice } from '../../hospital/useArrivalNotice';
+import { useArrivalNotice } from '../../app/useArrivalNotice';
 import { useMyHospital } from '../../hospital/useMyHospital';
 import { inOrder } from '../../patient/sections';
 import { VisitDialog } from '../../record/RecordDialogs';

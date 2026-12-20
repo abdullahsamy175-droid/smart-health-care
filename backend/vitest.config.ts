@@ -44,7 +44,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/test/**', 'src/server.ts', 'src/db/schema/**'],
+      // e2eServer.ts is exercised by the end-to-end tests (frontend/e2e), not here.
+      exclude: ['src/**/*.test.ts', 'src/test/**', 'src/server.ts', 'src/scripts/e2eServer.ts', 'src/db/schema/**'],
       reporter: ['text-summary', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
       // A floor, not a goal: CI fails if coverage drops below today's level.

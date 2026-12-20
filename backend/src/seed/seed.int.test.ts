@@ -119,9 +119,11 @@ describe('demo seed (npm run db:seed)', () => {
     expect(await db.$count(patients)).toBe(8);
     expect((await db.select().from(patients).where(eq(patients.firstName, 'Ali')))[0]!.userId).toBeNull();
 
-    // Emergency access was reviewed; Fatma revoked one consent.
-    const [bg] = await db.select().from(breakGlassAccesses);
-    expect(bg!.reviewOutcome).toMatch(/^justified/);
+    // Dr Nour's emergency access was reviewed; Dr Karim's (after Fatma revoked his consent) waits for review.
+    const bgs = await db.select().from(breakGlassAccesses);
+    expect(bgs.map((b) => b.reviewOutcome?.split(':')[0] ?? null).sort()).toEqual(['justified', null]);
+    // One staff invitation has not been activated yet.
+    expect((await db.select().from(users).where(eq(users.email, 'dr.hany@demo.test')))[0]!.status).toBe('pending_verification');
     expect(await db.$count(consents, eq(consents.status, 'revoked'))).toBe(1);
 
     // The lab PDF is stored, intact and downloadable by its patient.

@@ -14,7 +14,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "codegen": "graphql-codegen --config codegen.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "e2e:report": "playwright show-report e2e-report"
   },
   "dependencies": {
     "@apollo/client": "^4.3.12",
@@ -30,8 +32,10 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@graphql-codegen/cli": "^8.0.0",
     "@graphql-codegen/client-preset": "^7.0.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

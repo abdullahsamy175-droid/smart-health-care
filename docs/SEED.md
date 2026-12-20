@@ -34,6 +34,7 @@ Every demo account signs in with the password **`Demo-Health-2026`**.
 | Doctor | `dr.laila@demo.test` | Dr Laila Nasser, Family Medicine, Alexandria Coastal |
 | Doctor | `dr.tarek@demo.test` | Dr Tarek Saleh, Endocrinology, private clinic (no hospital) |
 | Doctor | `dr.nour@demo.test` | Dr Nour Ibrahim, Emergency Medicine, Nile Valley |
+| Doctor (invited) | `dr.hany@demo.test` | Dr Hany Samir, Paediatrics, Delta University. Invited by the admin but not activated, so he can't sign in; the admin console shows him as Invited |
 | Hospital staff | `mona.records@demo.test` | Mona Records, records and intake, Nile Valley |
 | Hospital staff | `ahmed.lab@demo.test` | Ahmed Lab, laboratory, Nile Valley |
 | Hospital staff | `rania.desk@demo.test` | Rania Desk, reception, Alexandria Coastal |
@@ -58,7 +59,7 @@ app account.
 | Youssef Adel | Diabetes and hypertension; a lab report with a PDF and flagged results; a prescription partly dispensed (one medicine out of stock) |
 | Mariam Khaled | Bronchitis; a prescription cancelled for a wrong dose and reissued |
 | Mahmoud Ibrahim | Atrial fibrillation on warfarin; ibuprofen allergy. Brought unconscious to Nile Valley, where Dr Nour used emergency access. The admin reviewed it as justified, and Mahmoud sees it in his access log and notifications |
-| Fatma Hassan | Gave Dr Karim access, then revoked it |
+| Fatma Hassan | Gave Dr Karim access, then revoked it. Dr Karim then used emergency access when she fainted in the cardiology waiting area; it is waiting for the admin's review |
 | Omar Sherif | A new account with an empty record |
 | Hoda Samir | Registered at the Alexandria desk first, then signed up with the same National ID, so her account was linked to that record |
 | Ali Mostafa (no account) | Chest pain at the emergency department. He has a life-threatening aspirin allergy, and Dr Nour overrode the safety warning with a reason; the pharmacist sees the allergy alert. A repeat troponin test is waiting in the Nile Valley lab's queue |

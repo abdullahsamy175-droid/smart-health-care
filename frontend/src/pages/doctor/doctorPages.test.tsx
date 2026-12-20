@@ -58,13 +58,13 @@ afterEach(resetSession);
 describe('PatientsPage', () => {
   it('lists who shares with the doctor and finds a patient by National ID', async () => {
     const { container } = show('/doctor', [sharedWithKarimMock(), findMock(SARA_NID, 'sara')]);
-    expect(await screen.findByRole('link', { name: 'Open the record of Youssef Adel' })).toHaveAttribute('href', `/doctor/patients/${YOUSSEF}`);
+    expect(await screen.findByRole('link', { name: 'Open record of Youssef Adel' })).toHaveAttribute('href', `/doctor/patients/${YOUSSEF}`);
 
     // Typed with spaces, as read off the card.
     fireEvent.change(screen.getByLabelText(/^National ID/), { target: { value: '2900 3140 1901 27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Find' }));
     expect(await screen.findByText(/You can see: Personal details, Visits/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Open the record of Sara Ali' })[0]).toHaveAttribute('href', `/doctor/patients/${SARA}`);
+    expect(screen.getAllByRole('link', { name: 'Open record of Sara Ali' })[0]).toHaveAttribute('href', `/doctor/patients/${SARA}`);
     await noAxeViolations(container);
   });
 

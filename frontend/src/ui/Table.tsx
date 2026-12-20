@@ -115,7 +115,7 @@ export function DataTable<T>({ caption, captionHidden, columns, rows, rowKey, lo
                   key={c.key}
                   scope="col"
                   aria-sort={c.sortValue ? (active ? sort!.direction : 'none') : undefined}
-                  className={cx('px-3 py-2 text-[0.8125rem] font-semibold text-ink-muted first:ps-0 last:pe-0', c.align === 'end' ? 'text-end' : 'text-start')}
+                  className={cx('px-3 py-2 text-[0.8125rem] font-semibold text-ink-muted first:ps-0 last:pe-0', c.align === 'end' ? 'text-end' : 'text-start', c.nowrap && 'whitespace-nowrap')}
                 >
                   {c.sortValue ? (
                     <button type="button" onClick={() => toggle(c.key)} className={cx('inline-flex items-center gap-1 rounded-sm hover:text-ink', active && 'text-ink')}>

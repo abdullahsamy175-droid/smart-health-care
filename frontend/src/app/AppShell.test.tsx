@@ -39,7 +39,7 @@ describe('AppShell', () => {
 
   it('shows who is acting in the top bar', () => {
     renderShell('doctor');
-    expect(screen.getByRole('button', { name: 'Account menu for Sara Ali' })).toHaveTextContent('Sara AliDoctor');
+    expect(screen.getByRole('button', { name: 'Sara Ali Doctor: account menu' })).toHaveTextContent('Sara Ali Doctor');
   });
 
   it('offers a skip link to the main content', () => {
@@ -51,7 +51,7 @@ describe('AppShell', () => {
   it('opens the account menu, signs out, and closes on Escape with focus back on the button', async () => {
     const onSignOut = vi.fn();
     renderShell('patient', onSignOut);
-    const menuButton = screen.getByRole('button', { name: 'Account menu for Sara Ali' });
+    const menuButton = screen.getByRole('button', { name: 'Sara Ali Patient: account menu' });
     await userEvent.click(menuButton);
     expect(menuButton).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Patient · sara.ali@demo.test')).toBeInTheDocument();

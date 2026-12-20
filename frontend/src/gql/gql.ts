@@ -14,6 +14,22 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  fragment StaffAccountFields on StaffAccount {\n    id\n    fullName\n    email\n    phone\n    role\n    status\n    createdAt\n    lastLoginAt\n    doctorId\n    specialty\n    licenseNumber\n    jobTitle\n    hospitals {\n      id\n      name\n    }\n    pharmacy {\n      id\n      name\n    }\n  }\n": typeof types.StaffAccountFieldsFragmentDoc,
+    "\n  query StaffAccounts {\n    staffAccounts(filter: { limit: 200 }) {\n      ...StaffAccountFields\n    }\n  }\n": typeof types.StaffAccountsDocument,
+    "\n  query PendingReviews {\n    breakGlassAccesses(unreviewedOnly: true, paging: { limit: 200 }) {\n      id\n    }\n  }\n": typeof types.PendingReviewsDocument,
+    "\n  mutation CreateStaffAccount($input: CreateStaffAccountInput!) {\n    createStaffAccount(input: $input) {\n      id\n      email\n    }\n  }\n": typeof types.CreateStaffAccountDocument,
+    "\n  mutation SetUserStatus($userId: ID!, $status: SettableAccountStatus!) {\n    setUserStatus(userId: $userId, status: $status) {\n      id\n      status\n    }\n  }\n": typeof types.SetUserStatusDocument,
+    "\n  mutation ResendInvitation($userId: ID!) {\n    resendStaffInvitation(userId: $userId)\n  }\n": typeof types.ResendInvitationDocument,
+    "\n  mutation AddDoctorToHospital($doctorId: ID!, $hospitalId: ID!) {\n    addDoctorToHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n": typeof types.AddDoctorToHospitalDocument,
+    "\n  mutation RemoveDoctorFromHospital($doctorId: ID!, $hospitalId: ID!) {\n    removeDoctorFromHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n": typeof types.RemoveDoctorFromHospitalDocument,
+    "\n  query Facilities {\n    hospitals(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n      email\n      departments {\n        id\n        name\n      }\n    }\n    pharmacies(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n    }\n  }\n": typeof types.FacilitiesDocument,
+    "\n  mutation CreateHospital($input: CreateHospitalInput!) {\n    createHospital(input: $input) {\n      id\n      name\n    }\n  }\n": typeof types.CreateHospitalDocument,
+    "\n  mutation CreatePharmacy($input: CreatePharmacyInput!) {\n    createPharmacy(input: $input) {\n      id\n      name\n    }\n  }\n": typeof types.CreatePharmacyDocument,
+    "\n  mutation CreateDepartment($hospitalId: ID!, $name: String!) {\n    createDepartment(hospitalId: $hospitalId, name: $name) {\n      id\n      name\n    }\n  }\n": typeof types.CreateDepartmentDocument,
+    "\n  query AuditEvents($filter: AuditFilter) {\n    auditEvents(filter: $filter) {\n      id\n      occurredAt\n      actorUserId\n      actorRole\n      actorName\n      action\n      entityType\n      entityId\n      patientId\n      details\n    }\n  }\n": typeof types.AuditEventsDocument,
+    "\n  query VerifyAuditChain {\n    verifyAuditChain {\n      valid\n      checkedRows\n      verifiedAt\n      problem {\n        kind\n        detail\n      }\n    }\n  }\n": typeof types.VerifyAuditChainDocument,
+    "\n  query BreakGlassAccesses {\n    breakGlassAccesses(unreviewedOnly: false, paging: { limit: 200 }) {\n      id\n      patientId\n      doctorUserId\n      doctorName\n      reason\n      startedAt\n      expiresAt\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n": typeof types.BreakGlassAccessesDocument,
+    "\n  mutation ReviewBreakGlass($id: ID!, $outcome: BreakGlassOutcome!, $notes: String) {\n    reviewBreakGlass(id: $id, outcome: $outcome, notes: $notes) {\n      id\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n": typeof types.ReviewBreakGlassDocument,
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    accessTokenExpiresAt\n    user {\n      id\n      email\n      fullName\n      role\n      permissions\n    }\n  }\n": typeof types.AuthPayloadFieldsFragmentDoc,
     "\n  mutation Login($email: String!, $password: String!) {\n    login(email: $email, password: $password) {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.LoginDocument,
     "\n  mutation RefreshSession {\n    refreshSession {\n      ...AuthPayloadFields\n    }\n  }\n": typeof types.RefreshSessionDocument,
@@ -69,6 +85,22 @@ type Documents = {
     "\n  fragment RecordPrescriptionFields on Prescription {\n    id\n    publicCode\n    status\n    issuedAt\n    expiresAt\n    doctorName\n    notes\n    cancelReason\n    items {\n      id\n      medicationId\n      genericName\n      brandName\n      strength\n      form\n      dosage\n      frequency\n      route\n      durationDays\n      instructions\n      quantity\n      dispensedQuantity\n    }\n  }\n": typeof types.RecordPrescriptionFieldsFragmentDoc,
 };
 const documents: Documents = {
+    "\n  fragment StaffAccountFields on StaffAccount {\n    id\n    fullName\n    email\n    phone\n    role\n    status\n    createdAt\n    lastLoginAt\n    doctorId\n    specialty\n    licenseNumber\n    jobTitle\n    hospitals {\n      id\n      name\n    }\n    pharmacy {\n      id\n      name\n    }\n  }\n": types.StaffAccountFieldsFragmentDoc,
+    "\n  query StaffAccounts {\n    staffAccounts(filter: { limit: 200 }) {\n      ...StaffAccountFields\n    }\n  }\n": types.StaffAccountsDocument,
+    "\n  query PendingReviews {\n    breakGlassAccesses(unreviewedOnly: true, paging: { limit: 200 }) {\n      id\n    }\n  }\n": types.PendingReviewsDocument,
+    "\n  mutation CreateStaffAccount($input: CreateStaffAccountInput!) {\n    createStaffAccount(input: $input) {\n      id\n      email\n    }\n  }\n": types.CreateStaffAccountDocument,
+    "\n  mutation SetUserStatus($userId: ID!, $status: SettableAccountStatus!) {\n    setUserStatus(userId: $userId, status: $status) {\n      id\n      status\n    }\n  }\n": types.SetUserStatusDocument,
+    "\n  mutation ResendInvitation($userId: ID!) {\n    resendStaffInvitation(userId: $userId)\n  }\n": types.ResendInvitationDocument,
+    "\n  mutation AddDoctorToHospital($doctorId: ID!, $hospitalId: ID!) {\n    addDoctorToHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n": types.AddDoctorToHospitalDocument,
+    "\n  mutation RemoveDoctorFromHospital($doctorId: ID!, $hospitalId: ID!) {\n    removeDoctorFromHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n": types.RemoveDoctorFromHospitalDocument,
+    "\n  query Facilities {\n    hospitals(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n      email\n      departments {\n        id\n        name\n      }\n    }\n    pharmacies(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n    }\n  }\n": types.FacilitiesDocument,
+    "\n  mutation CreateHospital($input: CreateHospitalInput!) {\n    createHospital(input: $input) {\n      id\n      name\n    }\n  }\n": types.CreateHospitalDocument,
+    "\n  mutation CreatePharmacy($input: CreatePharmacyInput!) {\n    createPharmacy(input: $input) {\n      id\n      name\n    }\n  }\n": types.CreatePharmacyDocument,
+    "\n  mutation CreateDepartment($hospitalId: ID!, $name: String!) {\n    createDepartment(hospitalId: $hospitalId, name: $name) {\n      id\n      name\n    }\n  }\n": types.CreateDepartmentDocument,
+    "\n  query AuditEvents($filter: AuditFilter) {\n    auditEvents(filter: $filter) {\n      id\n      occurredAt\n      actorUserId\n      actorRole\n      actorName\n      action\n      entityType\n      entityId\n      patientId\n      details\n    }\n  }\n": types.AuditEventsDocument,
+    "\n  query VerifyAuditChain {\n    verifyAuditChain {\n      valid\n      checkedRows\n      verifiedAt\n      problem {\n        kind\n        detail\n      }\n    }\n  }\n": types.VerifyAuditChainDocument,
+    "\n  query BreakGlassAccesses {\n    breakGlassAccesses(unreviewedOnly: false, paging: { limit: 200 }) {\n      id\n      patientId\n      doctorUserId\n      doctorName\n      reason\n      startedAt\n      expiresAt\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n": types.BreakGlassAccessesDocument,
+    "\n  mutation ReviewBreakGlass($id: ID!, $outcome: BreakGlassOutcome!, $notes: String) {\n    reviewBreakGlass(id: $id, outcome: $outcome, notes: $notes) {\n      id\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n": types.ReviewBreakGlassDocument,
     "\n  fragment AuthPayloadFields on AuthPayload {\n    accessToken\n    accessTokenExpiresAt\n    user {\n      id\n      email\n      fullName\n      role\n      permissions\n    }\n  }\n": types.AuthPayloadFieldsFragmentDoc,
     "\n  mutation Login($email: String!, $password: String!) {\n    login(email: $email, password: $password) {\n      ...AuthPayloadFields\n    }\n  }\n": types.LoginDocument,
     "\n  mutation RefreshSession {\n    refreshSession {\n      ...AuthPayloadFields\n    }\n  }\n": types.RefreshSessionDocument,
@@ -138,6 +170,70 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment StaffAccountFields on StaffAccount {\n    id\n    fullName\n    email\n    phone\n    role\n    status\n    createdAt\n    lastLoginAt\n    doctorId\n    specialty\n    licenseNumber\n    jobTitle\n    hospitals {\n      id\n      name\n    }\n    pharmacy {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  fragment StaffAccountFields on StaffAccount {\n    id\n    fullName\n    email\n    phone\n    role\n    status\n    createdAt\n    lastLoginAt\n    doctorId\n    specialty\n    licenseNumber\n    jobTitle\n    hospitals {\n      id\n      name\n    }\n    pharmacy {\n      id\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query StaffAccounts {\n    staffAccounts(filter: { limit: 200 }) {\n      ...StaffAccountFields\n    }\n  }\n"): (typeof documents)["\n  query StaffAccounts {\n    staffAccounts(filter: { limit: 200 }) {\n      ...StaffAccountFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PendingReviews {\n    breakGlassAccesses(unreviewedOnly: true, paging: { limit: 200 }) {\n      id\n    }\n  }\n"): (typeof documents)["\n  query PendingReviews {\n    breakGlassAccesses(unreviewedOnly: true, paging: { limit: 200 }) {\n      id\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateStaffAccount($input: CreateStaffAccountInput!) {\n    createStaffAccount(input: $input) {\n      id\n      email\n    }\n  }\n"): (typeof documents)["\n  mutation CreateStaffAccount($input: CreateStaffAccountInput!) {\n    createStaffAccount(input: $input) {\n      id\n      email\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetUserStatus($userId: ID!, $status: SettableAccountStatus!) {\n    setUserStatus(userId: $userId, status: $status) {\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation SetUserStatus($userId: ID!, $status: SettableAccountStatus!) {\n    setUserStatus(userId: $userId, status: $status) {\n      id\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ResendInvitation($userId: ID!) {\n    resendStaffInvitation(userId: $userId)\n  }\n"): (typeof documents)["\n  mutation ResendInvitation($userId: ID!) {\n    resendStaffInvitation(userId: $userId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AddDoctorToHospital($doctorId: ID!, $hospitalId: ID!) {\n    addDoctorToHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n"): (typeof documents)["\n  mutation AddDoctorToHospital($doctorId: ID!, $hospitalId: ID!) {\n    addDoctorToHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RemoveDoctorFromHospital($doctorId: ID!, $hospitalId: ID!) {\n    removeDoctorFromHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n"): (typeof documents)["\n  mutation RemoveDoctorFromHospital($doctorId: ID!, $hospitalId: ID!) {\n    removeDoctorFromHospital(doctorId: $doctorId, hospitalId: $hospitalId)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Facilities {\n    hospitals(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n      email\n      departments {\n        id\n        name\n      }\n    }\n    pharmacies(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n    }\n  }\n"): (typeof documents)["\n  query Facilities {\n    hospitals(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n      email\n      departments {\n        id\n        name\n      }\n    }\n    pharmacies(filter: { limit: 200 }) {\n      id\n      name\n      licenseNumber\n      governorate\n      city\n      address\n      phone\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateHospital($input: CreateHospitalInput!) {\n    createHospital(input: $input) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation CreateHospital($input: CreateHospitalInput!) {\n    createHospital(input: $input) {\n      id\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreatePharmacy($input: CreatePharmacyInput!) {\n    createPharmacy(input: $input) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation CreatePharmacy($input: CreatePharmacyInput!) {\n    createPharmacy(input: $input) {\n      id\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateDepartment($hospitalId: ID!, $name: String!) {\n    createDepartment(hospitalId: $hospitalId, name: $name) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation CreateDepartment($hospitalId: ID!, $name: String!) {\n    createDepartment(hospitalId: $hospitalId, name: $name) {\n      id\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AuditEvents($filter: AuditFilter) {\n    auditEvents(filter: $filter) {\n      id\n      occurredAt\n      actorUserId\n      actorRole\n      actorName\n      action\n      entityType\n      entityId\n      patientId\n      details\n    }\n  }\n"): (typeof documents)["\n  query AuditEvents($filter: AuditFilter) {\n    auditEvents(filter: $filter) {\n      id\n      occurredAt\n      actorUserId\n      actorRole\n      actorName\n      action\n      entityType\n      entityId\n      patientId\n      details\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query VerifyAuditChain {\n    verifyAuditChain {\n      valid\n      checkedRows\n      verifiedAt\n      problem {\n        kind\n        detail\n      }\n    }\n  }\n"): (typeof documents)["\n  query VerifyAuditChain {\n    verifyAuditChain {\n      valid\n      checkedRows\n      verifiedAt\n      problem {\n        kind\n        detail\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query BreakGlassAccesses {\n    breakGlassAccesses(unreviewedOnly: false, paging: { limit: 200 }) {\n      id\n      patientId\n      doctorUserId\n      doctorName\n      reason\n      startedAt\n      expiresAt\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n"): (typeof documents)["\n  query BreakGlassAccesses {\n    breakGlassAccesses(unreviewedOnly: false, paging: { limit: 200 }) {\n      id\n      patientId\n      doctorUserId\n      doctorName\n      reason\n      startedAt\n      expiresAt\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ReviewBreakGlass($id: ID!, $outcome: BreakGlassOutcome!, $notes: String) {\n    reviewBreakGlass(id: $id, outcome: $outcome, notes: $notes) {\n      id\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n"): (typeof documents)["\n  mutation ReviewBreakGlass($id: ID!, $outcome: BreakGlassOutcome!, $notes: String) {\n    reviewBreakGlass(id: $id, outcome: $outcome, notes: $notes) {\n      id\n      reviewedAt\n      outcome\n      reviewNotes\n      reviewedByName\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

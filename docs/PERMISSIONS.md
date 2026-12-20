@@ -102,3 +102,5 @@ audit logs and break-glass events.
   patient's name only when personal details are shared too. Each patient listed is audited as a
   lab read, as if their lab results had been opened.
 - **Admins.** Admins see who opened emergency access and the reason given, never clinical content.
+  The admin console shows staff names, contact details and workplaces, and the audit log shows
+  who did what with a patient's record id, never the patient's name or anything in the record.

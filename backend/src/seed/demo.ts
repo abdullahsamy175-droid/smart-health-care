@@ -98,7 +98,7 @@ async function build(): Promise<DemoSummary> {
   for (const [h, names] of [
     [nile, ['Internal Medicine', 'Cardiology', 'Emergency', 'Laboratory']],
     [alex, ['Family Medicine', 'Endocrinology', 'Emergency']],
-    [delta, ['Internal Medicine', 'Pulmonology']],
+    [delta, ['Internal Medicine', 'Pulmonology', 'Paediatrics']],
   ] as const) {
     for (const name of names) await admin.createDepartment(asAdmin, { hospitalId: h.id, name });
   }
@@ -145,6 +145,8 @@ async function build(): Promise<DemoSummary> {
   const rania = await staff({ role: 'hospital_staff', email: 'rania.desk@demo.test', fullName: 'Rania Desk', hospitalId: alex.id, jobTitle: 'Reception' }, 'Intake; Alexandria Coastal');
   const omar = await staff({ role: 'pharmacist', email: 'omar.pharm@demo.test', fullName: 'Omar Farouk', pharmacyId: lotus.id, licenseNumber: 'PHA-4001' }, 'Lotus Pharmacy, Cairo');
   await staff({ role: 'pharmacist', email: 'yasmin.pharm@demo.test', fullName: 'Yasmin Adel', pharmacyId: seaBreeze.id, licenseNumber: 'PHA-4002' }, 'Sea Breeze Pharmacy, Alexandria');
+  // Invited but not activated yet, so the admin console has an invitation waiting. Cannot sign in.
+  await admin.createStaffAccount(asAdmin, { role: 'doctor', email: 'dr.hany@demo.test', fullName: 'Dr Hany Samir', specialty: 'Paediatrics', licenseNumber: 'DOC-3006', hospitalIds: [delta.id] });
 
   // ── Patients ─────────────────────────────────────────────────────────────
   const patientAccount = async (n: number, first: string, last: string, birthDate: string, gov: string, gender: 'male' | 'female', note: string) => {
@@ -266,6 +268,8 @@ async function build(): Promise<DemoSummary> {
   await clinical.addChronicCondition(drAmal, { patientId: fatma.id, conditionName: 'Hypothyroidism', icd10Code: 'E03.9', diagnosedOn: daysAgo(700).slice(0, 10) });
   await rx.createPrescription(drAmal, { patientId: fatma.id, items: [{ medicationId: med.levothyroxine, dosage: '1 tablet', frequency: 'once daily before breakfast', quantity: 30, durationDays: 30 }] });
   await consents.revokeConsent(fatma.caller, fKarim.id);
+  // Then Dr Karim opened her record under emergency access. Not reviewed yet: the admin's queue.
+  await consents.invokeBreakGlass(drKarim, { patientId: fatma.id, reason: 'Fainted in the cardiology waiting area; need her current medicines and conditions.', durationMinutes: 30 });
 
   // Patients registered at the hospital desk, without an app account.
   const ali = await patientsService.registerPatientAtIntake(mona, {

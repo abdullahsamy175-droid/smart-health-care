@@ -63,7 +63,7 @@ still read the patient's personal details. `myHospitals` returns the hospitals t
 | Clinical | `hospitalLabOrders` (hospital staff and doctors) | `createEncounter`, `addDiagnosis`, `updateDiagnosisStatus`, `recordAllergy`, `addChronicCondition`, `orderLab`, `recordLabResults` |
 | Prescriptions | `prescriptionByCode` and `pharmacyDispensations` (pharmacists), `myIssuedPrescriptions` (doctors) | `createPrescription`, `cancelPrescription`, `dispensePrescription` |
 | Notifications | `myNotifications` | `markNotificationsRead` |
-| Administration | `users`, `breakGlassAccesses`, `auditEvents`, `verifyAuditChain` | `createHospital`, `createPharmacy`, `createDepartment`, `createMedication`, `createStaffAccount`, `setUserStatus`, `addDoctorToHospital`, `removeDoctorFromHospital`, `reviewBreakGlass` |
+| Administration | `users`, `staffAccounts`, `breakGlassAccesses`, `auditEvents`, `verifyAuditChain` | `createHospital`, `createPharmacy`, `createDepartment`, `createMedication`, `createStaffAccount`, `resendStaffInvitation`, `setUserStatus`, `addDoctorToHospital`, `removeDoctorFromHospital`, `reviewBreakGlass` |
 
 ## Main flows
 
@@ -78,7 +78,16 @@ when sections were added. `expiresAt: null` means "until the patient stops it".
 **Staff accounts.** An admin runs `createStaffAccount`, and the person gets a 6-digit code by email.
 They call `activateAccount(email, code, password)`, which sets their own password and signs them
 in. The admin never knows the password. If the code expires (after 10 minutes), the person
-requests a new one with `resendVerificationCode`.
+requests a new one with `resendVerificationCode`, or an admin sends one with
+`resendStaffInvitation(userId)` (only while the account is still waiting to be activated, and not
+within a minute of the last code).
+
+**The admin console.** `staffAccounts(filter)` lists every account except patients (up to 200),
+with where each person works: a doctor's hospitals, specialty and license; a staff member's
+hospital and job title; a pharmacist's pharmacy. It filters by role, status and a name or email
+search. `breakGlassAccesses` also gives the doctor's user id, the review's `outcome`
+(`justified` or `not_justified`), its `reviewNotes` and `reviewedByName`. `auditEvents` gives the
+`actorName` of each event. None of these include anything from a patient's record.
 
 **Hospital intake.** A clinician looks the patient up with `findPatient(nationalId)`. This is an
 exact match only, and every search is audited.

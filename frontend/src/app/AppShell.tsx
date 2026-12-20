@@ -184,16 +184,18 @@ function UserMenu({ user, onSignOut }: { user: ShellUser; onSignOut: () => void 
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={t('shell.accountMenu', { name: user.fullName })}
         onClick={() => setOpen((o) => !o)}
         className="flex h-9 items-center gap-2 rounded-md px-2 text-on-bar-muted transition-colors hover:bg-id-800 hover:text-on-bar aria-expanded:bg-id-800 aria-expanded:text-on-bar"
       >
         <UserRound aria-hidden className="size-5 shrink-0" />
-        {/* Who is acting, always in view where there is room: access to records is audited. */}
-        <span className="hidden min-w-0 flex-col items-start text-start leading-tight sm:flex lg:hidden xl:flex">
-          <span className="max-w-48 truncate text-[0.875rem] font-medium text-on-bar">{user.fullName}</span>
+        {/* Who is acting, always in view where there is room: access to records is audited. Where
+            there isn't, it stays for screen readers, so the button's name is always its visible text
+            (WCAG 2.5.3) plus what it opens. */}
+        <span className="sr-only min-w-0 flex-col items-start text-start leading-tight sm:not-sr-only sm:flex lg:sr-only xl:not-sr-only xl:flex">
+          <span className="max-w-48 truncate text-[0.875rem] font-medium text-on-bar">{user.fullName}</span>{' '}
           <span className="max-w-48 truncate text-[0.75rem]">{t(`roles.${user.role}`)}</span>
         </span>
+        <span className="sr-only">{t('shell.accountMenu')}</span>
         <ChevronDown aria-hidden className="size-4" />
       </button>
       {open && (

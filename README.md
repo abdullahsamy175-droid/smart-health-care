@@ -99,6 +99,7 @@ work exactly as it will behind one domain in production. Set `API_URL` to use a 
 | `npm run build` / `npm run preview` | Type check and build to `dist/` / serve the build |
 | `npm run codegen` | Regenerate `src/gql/` (typed queries) from `backend/schema.graphql` |
 | `npm test` / `npm run test:watch` | Component tests (no backend needed) |
+| `npm run e2e` / `npm run e2e:report` | End-to-end and accessibility tests against the real backend (needs the Postgres container; see [docs/TESTING.md](docs/TESTING.md)) / open the last report |
 
 **After changing the API:** run `npm run schema:export` in `backend/`, then `npm run codegen` in
 `frontend/`, and commit both. CI fails if either is out of date.
@@ -157,6 +158,16 @@ prescription codes to try):
 | `/hospital/patients` | Patients who share their record with the hospital |
 | `/hospital/patients/:id` | Their visits, lab results and files; record a visit, upload a document, edit contact details |
 | `/hospital/lab` | Tests ordered at the hospital and waiting for results; enter results and attach the lab's report |
+
+**Admin console** (sign in as Hana Mostafa, `admin@demo.test`, from the demo list):
+
+| Page | Shows |
+|---|---|
+| `/admin` | Staff accounts with where they work; suspend, deactivate or reactivate an account, send an invited person a new code, cancel an invitation, change a doctor's hospitals. A warning when emergency accesses wait for review |
+| `/admin/invite` | Invite a doctor, hospital staff member, pharmacist or administrator; they get a code by email and set their own password |
+| `/admin/facilities` | Hospitals with their departments, and pharmacies; add a hospital, pharmacy or department |
+| `/admin/audit` | The audit log by person, patient record, action and dates; check that the log is intact |
+| `/admin/emergency` | Emergency accesses waiting for review, with the doctor's reason and what they opened; mark each justified or not, with notes |
 
 ## Data rules
 

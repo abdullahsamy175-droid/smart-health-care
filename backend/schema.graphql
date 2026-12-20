@@ -93,6 +93,9 @@ type AuditChainReport {
 
 type AuditEvent {
   action: String!
+
+  """The person's name, when the event has one"""
+  actorName: String
   actorRole: Role
   actorUserId: ID
   details: JSON
@@ -128,12 +131,24 @@ type AuthPayload {
 
 type BreakGlassAccess {
   doctorName: String!
+
+  """
+  The doctor's user account (for finding what they opened in the audit trail)
+  """
+  doctorUserId: ID!
   expiresAt: DateTime!
   id: ID!
+  outcome: BreakGlassOutcome
   patientId: ID!
   reason: String!
+  reviewNotes: String
+
+  """
+  Outcome and notes as one string, e.g. 'justified: notes'. See outcome and reviewNotes.
+  """
   reviewOutcome: String
   reviewedAt: DateTime
+  reviewedByName: String
   startedAt: DateTime!
 }
 
@@ -665,6 +680,11 @@ type Mutation {
   removeDoctorFromHospital(doctorId: ID!, hospitalId: ID!): Boolean!
 
   """
+  Emails a new activation code to someone invited who has not activated yet.
+  """
+  resendStaffInvitation(userId: ID!): Boolean!
+
+  """
   Sends a new code. Always true unless rate-limited, so it doesn't reveal which emails exist.
   """
   resendVerificationCode(email: String!): Boolean!
@@ -970,6 +990,9 @@ type Query {
   """
   prescriptionByCode(code: String!): PharmacyPrescription!
 
+  """Staff accounts with where they work (user:manage)."""
+  staffAccounts(filter: StaffFilter): [StaffAccount!]!
+
   """Admins only (user:manage)."""
   users(filter: UserFilter): [User!]!
 
@@ -1075,6 +1098,50 @@ type SharedPatient {
   expiresAt: DateTime
   patientId: ID!
   sections: [RecordCategory!]!
+}
+
+"""
+A staff account and where the person works. Patients are not staff accounts.
+"""
+type StaffAccount {
+  createdAt: DateTime!
+
+  """Doctors only"""
+  doctorId: ID
+  email: String!
+  fullName: String!
+
+  """A doctor's hospitals, or the hospital a staff member works at"""
+  hospitals: [Hospital!]!
+  id: ID!
+
+  """Hospital staff only"""
+  jobTitle: String
+  lastLoginAt: DateTime
+
+  """Doctors and pharmacists"""
+  licenseNumber: String
+
+  """A pharmacist's pharmacy"""
+  pharmacy: Pharmacy
+  phone: String
+  role: StaffRole!
+  specialty: String
+
+  """
+  pending_verification until the person activates the account with the emailed code.
+  """
+  status: AccountStatus!
+}
+
+input StaffFilter {
+  limit: Int
+  offset: Int
+  role: StaffRole
+
+  """Matches email or name"""
+  search: String
+  status: AccountStatus
 }
 
 enum StaffRole {

@@ -129,7 +129,7 @@ describe('IntakePage', () => {
   it('opens the record of someone who shares it, and says who must share when they don’t', async () => {
     showAt('/hospital', { '/hospital': <IntakePage /> }, [findMock(SARA_NID, 'sara'), findMock(MAHMOUD_NID, 'mahmoud')]);
     search(SARA_NID);
-    expect(await screen.findByRole('link', { name: 'Open the record of Sara Ali' })).toHaveAttribute('href', `/hospital/patients/${SARA}`);
+    expect(await screen.findByRole('link', { name: 'Open record of Sara Ali' })).toHaveAttribute('href', `/hospital/patients/${SARA}`);
     expect(screen.queryByRole('region', { name: 'Register the patient' })).not.toBeInTheDocument();
 
     search(MAHMOUD_NID);

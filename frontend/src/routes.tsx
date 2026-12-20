@@ -1,6 +1,5 @@
 import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { AppLayout } from './app/AppLayout';
-import type { Role } from './app/navigation';
 import { AuthRoot, PublicOnly, RequireAuth, RequireRole, RootRedirect } from './auth/guards';
 import { ActivatePage } from './pages/auth/ActivatePage';
 import { RegisterPage } from './pages/auth/RegisterPage';
@@ -9,7 +8,6 @@ import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { NotificationsPage } from './pages/NotificationsPage';
-import { SectionPage } from './pages/SectionPage';
 
 /**
  * Each role's pages load on first visit (their own script file), so a patient's phone never
@@ -17,16 +15,6 @@ import { SectionPage } from './pages/SectionPage';
  */
 const page = (load: () => Promise<Record<string, unknown>>, name: string): Pick<RouteObject, 'lazy'> => ({
   lazy: async () => ({ Component: (await load())[name] as React.ComponentType }),
-});
-
-/** A role's area whose pages aren't built yet: its home and every page under it, for that role only. */
-const area = (path: string, roles: Role[]): RouteObject => ({
-  path: `${path}/*`,
-  element: (
-    <RequireRole roles={roles}>
-      <SectionPage />
-    </RequireRole>
-  ),
 });
 
 export const routes: RouteObject[] = [
@@ -109,7 +97,22 @@ export const routes: RouteObject[] = [
                   { path: '*', element: <NotFoundPage embedded /> },
                 ],
               },
-              area('/admin', ['admin']),
+              {
+                path: '/admin',
+                element: (
+                  <RequireRole roles={['admin']}>
+                    <Outlet />
+                  </RequireRole>
+                ),
+                children: [
+                  { index: true, ...page(() => import('./pages/admin/StaffPage'), 'StaffPage') },
+                  { path: 'invite', ...page(() => import('./pages/admin/InviteStaffPage'), 'InviteStaffPage') },
+                  { path: 'facilities', ...page(() => import('./pages/admin/FacilitiesPage'), 'FacilitiesPage') },
+                  { path: 'audit', ...page(() => import('./pages/admin/AuditPage'), 'AuditPage') },
+                  { path: 'emergency', ...page(() => import('./pages/admin/EmergencyReviewPage'), 'EmergencyReviewPage') },
+                  { path: '*', element: <NotFoundPage embedded /> },
+                ],
+              },
               { path: '/notifications', element: <NotificationsPage /> },
             ],
           },

@@ -20,7 +20,7 @@ test files go to a temporary folder, which is emptied on every run.
 
 ## What is covered
 
-271 tests, verified 2026-12-19. Coverage: 92.7% of lines, 80.2% of branches, 96.0% of functions.
+281 tests, verified 2026-12-20. Coverage: 93.0% of lines, 80.7% of branches, 96.2% of functions.
 
 | Area | Tests check |
 |---|---|
@@ -38,8 +38,38 @@ test files go to a temporary folder, which is emptied on every run.
 
 **Not covered automatically:**
 - `src/server.ts`, which only starts the process; the dev-server checks at the end of each step exercise it.
+- `src/scripts/e2eServer.ts`, which starts the end-to-end backend; the end-to-end tests exercise it.
 - The "database disconnected" branch of `health`.
 - Branches that only run in production, such as refusing to send codes without a real email provider.
+
+## End-to-end and accessibility tests
+
+```powershell
+cd frontend
+npm run e2e          # about 2½ minutes; needs the Postgres container running
+npm run e2e:report   # the last run's report, with a trace of any failure
+```
+
+These drive the real app in a browser against the real API. They start their own backend on port
+4100 with its own database, `smart_healthcare_e2e_test`, dropped, migrated and filled with the demo
+seed on every run (`backend/src/scripts/e2eServer.ts`), and their own app on port 5174. So they run
+beside `npm run dev` without touching development data. The backend uses fixed, test-only keys,
+never the ones in `backend/.env`. Codes that would be emailed are written to a file the tests read
+(in the system temp folder, `smart-healthcare-e2e`). Locally the tests use the installed Microsoft
+Edge, so nothing is downloaded. CI installs Playwright's Chromium.
+
+16 tests in `frontend/e2e/`, verified 2026-12-20:
+
+| File | Checks |
+|---|---|
+| `journeys.e2e.ts` | Across roles: a patient shares with a doctor, who prescribes; the pharmacist dispenses from the code and the patient is told. A doctor uses emergency access; the patient sees it in their access log and an admin reviews it. The hospital registers a new patient and records a visit; the patient signs up with the same National ID, confirms the emailed code and finds the visit. An admin invites a pharmacist, who activates the account and dispenses. Pages of another role redirect home; after signing in, people return to the page they asked for; a wrong password is refused |
+| `a11y.e2e.ts` | axe-core, WCAG 2.0 and 2.1 A and AA rules including colour contrast, on every page of every role at 1280 px and 390 px, signed in against the seed: 26 pages and 5 open dialogs |
+| `keyboard.e2e.ts` | Signing in with the keyboard alone; the skip link; a visible focus outline on each stop; a dialog keeps focus, closes on Escape and returns focus to its button; every signed-in page reflows to 320 px without scrolling sideways |
+| `smoke.e2e.ts` | Each role signs in to its own home and out again |
+
+The tests run one at a time, in file order, because they share the seeded database and change it.
+Each run starts from a fresh seed. Automated checks find only some accessibility problems: a
+screen-reader pass with NVDA is still worth doing before a release.
 
 ## Continuous integration
 
@@ -56,6 +86,11 @@ these steps fails:
    lower it to make a change pass.
 
 The coverage report is attached to each run as a downloadable artifact.
+
+`.github/workflows/frontend.yml` checks that the generated GraphQL types match the API schema, then
+type checks, runs the component tests and builds. `.github/workflows/e2e.yml` runs the end-to-end
+and accessibility tests on a fresh PostgreSQL 17 database whenever the frontend or backend changes;
+when they fail, the report and traces are attached to the run.
 
 ## When tests fail locally
 
