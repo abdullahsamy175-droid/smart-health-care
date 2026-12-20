@@ -63,6 +63,8 @@ async function main() {
     PORT: process.env.E2E_API_PORT ?? '4100',
     CORS_ORIGIN: `http://localhost:${process.env.E2E_APP_PORT ?? '5174'}`,
     LOG_LEVEL: process.env.E2E_LOG_LEVEL ?? 'warn',
+    // The browser tests sign in dozens of times a minute from one address.
+    RATE_LIMITS: 'off',
     DATABASE_URL: url,
     JWT_SECRET: 'e2e-only-jwt-secret-0123456789abcdefghijklmnopq',
     EMERGENCY_SECRET: 'e2e-only-emergency-secret-0123456789abcdefghi',

@@ -6,14 +6,19 @@ import { PEOPLE, signIn, type Person } from './support/session';
 /*
  * Accessibility check of every page, signed in as each role, against the real backend and the
  * seeded data: axe-core with the WCAG 2.0 and 2.1 A and AA rules, colour contrast included (the
- * component tests can't check contrast without real styles). Each page is checked at desktop width
- * and at 390 px, the patient's phone. Some dialogs are checked open as well.
+ * component tests can't check contrast without real styles). Each page is checked at desktop width,
+ * at 390 px (the patient's phone) and at 320 px, where WCAG 1.4.10 (reflow) requires that the page
+ * never scrolls sideways (a table may scroll inside its own frame). Some dialogs are checked open.
+ *
+ * A11Y_BEST_PRACTICE=1 adds axe's best-practice rules (landmarks, heading order…) for an audit run.
  */
 
 const WIDTHS = [
   { name: 'desktop', width: 1280, height: 800 },
   { name: 'phone', width: 390, height: 844 },
+  { name: '320px', width: 320, height: 640 },
 ];
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', ...(process.env.A11Y_BEST_PRACTICE ? ['best-practice'] : [])];
 
 /** A page once its content (not a loading state) is on screen. */
 async function settled(page: Page) {
@@ -23,10 +28,23 @@ async function settled(page: Page) {
 }
 
 async function violations(page: Page, label: string, include?: string): Promise<string[]> {
-  let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  let builder = new AxeBuilder({ page }).withTags(TAGS);
   if (include) builder = builder.include(include);
   const { violations: found } = await builder.analyze();
   return found.flatMap((v) => v.nodes.map((n) => `${label}: ${v.id} (${v.impact}) at ${n.target.join(' ')}: ${n.failureSummary?.split('\n')[1]?.trim() ?? v.help}`));
+}
+
+/** WCAG 1.4.10: the page itself must not scroll sideways. Names the widest elements if it does. */
+async function sideways(page: Page, label: string): Promise<string[]> {
+  return page.evaluate((label) => {
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth <= width) return [];
+    const culprits = [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((el) => el.getBoundingClientRect().right > width + 1 && el.closest('[data-scroll-x], .overflow-x-auto') === null)
+      .slice(-3)
+      .map((el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''} "${(el.textContent ?? '').trim().slice(0, 30)}"`);
+    return [`${label}: scrolls sideways (${document.documentElement.scrollWidth}px wide in ${width}px): ${culprits.join(' | ')}`];
+  }, label);
 }
 
 /** Visits each page (a path, or steps that reach it) at both widths and collects every violation. */
@@ -38,6 +56,7 @@ async function sweep(page: Page, pages: Array<{ name: string; open: (page: Page)
       await p.open(page);
       await settled(page);
       problems.push(...(await violations(page, `${p.name} @${size.name}`)));
+      problems.push(...(await sideways(page, `${p.name} @${size.name}`)));
       if (p.dialog) {
         await p.dialog(page);
         await expect(page.getByRole('dialog')).toBeVisible();
@@ -56,6 +75,8 @@ const go = (path: string) => async (page: Page) => {
 const via = (path: string, link: RegExp) => async (page: Page) => {
   await page.goto(path);
   await page.getByRole('link', { name: link }).first().click();
+  // Otherwise the old page's heading passes settled() and axe may check a page still loading.
+  await page.waitForURL((url) => url.pathname !== path);
 };
 
 async function as(page: Page, who: Person) {

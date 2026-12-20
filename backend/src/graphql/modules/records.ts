@@ -2,7 +2,7 @@ import { activeBreakGlassUntil, RECORD_CATEGORIES, readableCategories, type Reco
 import * as patientsService from '../../services/patients/service.js';
 import * as read from '../../services/records/read.js';
 import { notFound, paging as pagingSchema, parseInput, uuid } from '../../services/shared/validation.js';
-import { caller, type GraphQLContext } from '../context.js';
+import { caller, type GraphQLContext, rateLimit } from '../context.js';
 import { AppError } from '../errors.js';
 
 /** A pharmacy handover as loaded with a prescription, before it is shown to the caller. */
@@ -308,8 +308,11 @@ export const recordsResolvers = {
       if (!(await read.patientExists(patientId))) throw notFound('Patient');
       return { patientId };
     },
-    findPatient: async (_: unknown, a: { nationalId: string }, ctx: Ctx) =>
-      patientsService.findPatientByNationalId(await caller(ctx, 'patient:search'), a.nationalId),
+    findPatient: async (_: unknown, a: { nationalId: string }, ctx: Ctx) => {
+      const c = await caller(ctx, 'patient:search');
+      rateLimit(ctx, 'lookup');
+      return patientsService.findPatientByNationalId(c, a.nationalId);
+    },
     patientsSharedWithMe: async (_: unknown, __: unknown, ctx: Ctx) =>
       patientsService.sharedWithMe(await caller(ctx, 'record:read_patient')),
   },

@@ -19,7 +19,14 @@ change is written to the audit chain ([AUDIT.md](AUDIT.md)).
 | `NOT_FOUND` | No such item, or not one you can see |
 | `CONFLICT` | Clashes with the current state (duplicate, already dispensed, expired, signature invalid…) |
 | `INTERACTION_WARNING` | A prescription has a major or contraindicated safety finding; `findings` lists them |
-| `INVALID_CREDENTIALS`, `INVALID_CODE`, `RATE_LIMITED`, `ACCOUNT_LOCKED`, … | Sign-in errors, see AUTH.md |
+| `RATE_LIMITED` | Too many attempts; `retryAfterSeconds` says when to try again. File uploads answer HTTP 429 with `Retry-After` instead. The limits are in [SECURITY.md](SECURITY.md#a06-insecure-design-resource-exhaustion) |
+| `INVALID_CREDENTIALS`, `INVALID_CODE`, `ACCOUNT_LOCKED`, … | Sign-in errors, see AUTH.md |
+
+A request is refused before it runs if it has more than 2,000 tokens, nests more than 10 levels deep
+or asks for more than 20 top-level fields (aliases included). Batched requests (a JSON array) are
+not accepted. A request a browser could send cross-site without asking first (a `GET`, or a `POST`
+that isn't `application/json`) is refused unless it carries an `apollo-require-preflight` or
+`x-apollo-operation-name` header (CSRF prevention).
 
 ## Reading a record
 

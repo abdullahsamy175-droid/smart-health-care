@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, index, pgTable, text, uuid } from 'drizzle-orm/pg-core';
-import { createdAt, tstz } from './_shared.js';
+import { createdAt, serverNow, tstz } from './_shared.js';
 import { consentGranteeType, consentStatus, recordCategory } from './enums.js';
 import { users } from './identity.js';
 import { doctors, hospitals, pharmacies } from './organizations.js';
@@ -23,7 +23,7 @@ export const consents = pgTable(
     granteePharmacyId: uuid().references(() => pharmacies.id, { onDelete: 'cascade' }),
     scopes: recordCategory().array().notNull(),
     status: consentStatus().notNull().default('active'),
-    grantedAt: tstz().notNull().defaultNow(),
+    grantedAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     expiresAt: tstz(),
     revokedAt: tstz(),
     createdBy: uuid()

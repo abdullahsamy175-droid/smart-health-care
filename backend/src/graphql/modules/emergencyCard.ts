@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import * as card from '../../services/emergencyCard/service.js';
 import { parseInput } from '../../services/shared/validation.js';
-import { caller, type GraphQLContext } from '../context.js';
+import { caller, type GraphQLContext, rateLimit } from '../context.js';
 
 export const emergencyCardTypeDefs = /* GraphQL */ `
   "What an emergency card shows when scanned."
@@ -77,8 +77,11 @@ type Ctx = GraphQLContext;
 export const emergencyCardResolvers = {
   Query: {
     myEmergencyCard: async (_: unknown, __: unknown, ctx: Ctx) => card.myEmergencyCard(await caller(ctx, 'emergency_card:manage_own')),
-    emergencyCard: (_: unknown, a: { token: unknown }, ctx: Ctx) =>
-      card.scanEmergencyCard(parseInput(z.string().max(200), a.token), ctx.meta, ctx.auth ? { userId: ctx.auth.userId, role: ctx.auth.role } : null),
+    emergencyCard: (_: unknown, a: { token: unknown }, ctx: Ctx) => {
+      // Guessing a token is hopeless (256 bits), but each try costs a database lookup.
+      rateLimit(ctx, 'emergencyCard');
+      return card.scanEmergencyCard(parseInput(z.string().max(200), a.token), ctx.meta, ctx.auth ? { userId: ctx.auth.userId, role: ctx.auth.role } : null);
+    },
   },
   Mutation: {
     createEmergencyCard: async (_: unknown, a: { shows: unknown }, ctx: Ctx) => card.createEmergencyCard(await caller(ctx, 'emergency_card:manage_own'), a),

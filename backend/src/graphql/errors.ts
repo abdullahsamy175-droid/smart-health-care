@@ -1,4 +1,5 @@
-import { GraphQLError } from 'graphql';
+import { GraphQLError, type GraphQLFormattedError } from 'graphql';
+import { logger } from '../lib/logger.js';
 
 /**
  * Error codes the frontend can rely on (extensions.code). Messages are safe to show users
@@ -42,3 +43,16 @@ export const unauthenticated = (reason: AuthFailureReason) =>
 
 export const badInput = (message: string, field?: string) =>
   new AppError('BAD_USER_INPUT', message, field ? { field } : {});
+
+/**
+ * In production, an unexpected error reaches the client as "Internal server error" only: no
+ * message, stack trace, SQL or file path (OWASP A10). The details go to the server log.
+ * Errors the app raises on purpose (AppError codes) pass through unchanged.
+ */
+export function maskInternalError(formatted: GraphQLFormattedError, error: unknown, production: boolean): GraphQLFormattedError {
+  if (production && formatted.extensions?.code === 'INTERNAL_SERVER_ERROR') {
+    logger.error({ err: error }, 'Unhandled GraphQL error');
+    return { message: 'Internal server error', extensions: { code: 'INTERNAL_SERVER_ERROR' } };
+  }
+  return formatted;
+}

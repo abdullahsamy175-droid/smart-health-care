@@ -19,6 +19,12 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
+  /** Database connections the API keeps open at most (Phase 6.3 load test: 20 serves 100 sessions). */
+  DB_POOL_MAX: z.coerce.number().int().min(2).max(100).default(20),
+  /** Proxies in front of the API (load balancer, CDN) whose X-Forwarded-For is trusted. 0 = none. */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  /** Request rate limits (Phase 6.2). Only the test suites and the end-to-end server turn them off. */
+  RATE_LIMITS: z.enum(['on', 'off']).default('on'),
 
   DATABASE_URL: z
     .string()

@@ -11,7 +11,7 @@ import {
   type TestServer,
 } from '../../test/helpers.js';
 import { hashPassword } from '../auth/password.js';
-import { computeAuditHash, GENESIS_HASH, recordAudit, verifyAuditChain } from './index.js';
+import { type AuditEvent, computeAuditHash, GENESIS_HASH, recordAudit, verifyAuditChain } from './index.js';
 
 let api: TestServer;
 beforeAll(async () => {
@@ -103,6 +103,27 @@ describe('recordAudit', () => {
     expect(all).toHaveLength(40);
     expect(new Set(all.map((r) => r.prevHash)).size).toBe(40); // every entry has a different parent
     expect(await verifyAuditChain()).toMatchObject({ valid: true, checkedRows: 40 });
+  });
+
+  it('group-commits entries that arrive together, mixed with writes inside transactions', async () => {
+    const standalone = Array.from({ length: 300 }, (_, i) => recordAudit(db, event(i)));
+    const inTx = Array.from({ length: 5 }, (_, i) => db.transaction((tx) => recordAudit(tx, event(1000 + i))));
+    const results = await Promise.all([...standalone, ...inTx]);
+    expect(new Set(results.map((r) => r.id)).size).toBe(305); // each caller got its own entry
+    const all = await rows();
+    expect(all).toHaveLength(305);
+    // Each caller is told the entry it wrote.
+    const byId = new Map(all.map((r) => [r.id, r]));
+    results.forEach((r) => expect(byId.get(r.id)!.hash).toBe(r.hash));
+    expect(await verifyAuditChain()).toMatchObject({ valid: true, checkedRows: 305 });
+  });
+
+  it('one bad entry in a group fails only its own caller', async () => {
+    const bad = { ...event(0), action: 'not_an_action' as AuditEvent['action'] };
+    const results = await Promise.allSettled([recordAudit(db, event(1)), recordAudit(db, bad), recordAudit(db, event(2))]);
+    expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected', 'fulfilled']);
+    expect(await rows()).toHaveLength(2);
+    expect(await verifyAuditChain()).toMatchObject({ valid: true, checkedRows: 2 });
   });
 
   it('computeAuditHash matches the stored hash for an entry', async () => {

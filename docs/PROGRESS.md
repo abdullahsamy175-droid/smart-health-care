@@ -201,10 +201,10 @@ Decided 2026-12-20:
   - Checked in the browser on the dev database: as Sara, the card (on, QR, the public page at 375 px), an appointment request and paracetamol reminders; as Mona, the desk's list at desktop and 390 px (no sideways scrolling). This added the Phase 4 demo records to the dev database to match the seed: Sara's card, her request to Dr Karim (23 Dec, 10:00) and her paracetamol reminders through the UI; Youssef's request to Dr Tarek (confirmed for 26 Dec, 17:30, with the seed's note) and Mahmoud's to Dr Karim (22 Dec, 11:30, confirmed by Mona) through the API as those demo users.
   - Docs: API, PERMISSIONS, AUDIT, DATA_MODEL, SEED, TESTING, README and PRODUCT.
   - To do before release (Phase 6):
-    - Rate-limit the public `emergencyCard(token)` query. Guessing a token is not practical (256 bits), but repeated calls cost database work.
-    - Take timestamps from one clock (see 4.1).
-    - The shared script is now 822 kB (220 kB compressed), up from 779 kB; splitting it (see Phase 3) is still open.
-    - The reminder scheduler runs inside the API process. With more than one server, each would check, and only one sends a given time, so nothing is sent twice; a separate worker would still be tidier.
+    - [x] Rate-limit the public `emergencyCard(token)` query. Guessing a token is not practical (256 bits), but repeated calls cost database work. Done in 6.2.
+    - [x] Take timestamps from one clock (see 4.1). Done in 6.2.
+    - [x] The shared script is now 822 kB (220 kB compressed), up from 779 kB; splitting it (see Phase 3) is still open. Done in 6.4.
+    - [ ] The reminder scheduler runs inside the API process. With more than one server, each would check, and only one sends a given time, so nothing is sent twice; a separate worker would still be tidier. Left as is: the prototype runs one server.
 
 ## Phases 6–7
 Decided 2026-12-20: Smart HealthCare is a prototype. Phase 5 (AI: symptom checker, AI interaction
@@ -222,5 +222,22 @@ permissions were removed (migration `0005_remove_ai.sql`).
   - Tests: backend 298 pass (93.0% lines, 81.3% branches); frontend 186 component tests pass (the new list and cards, with axe); 19 end-to-end tests pass, including the accessibility sweep at 1280 px and 390 px. Type checks and the production build pass.
   - Checked in the browser on the dev database as Dr Karim (55 shared patients: filter, no-match, Show more), Sara (desktop and 390 px, no sideways scrolling) and Mona (intake cards and the hospital list).
 
-- [ ] 6 Security and testing
+- [x] 6 Security and testing. Verified 2026-12-20.
+  - 6.1 Authorization matrix (`authzMatrix.int.test.ts`). Every one of the 76 API operations (29 queries, 47 mutations), built from the schema, is called anonymously and as each of the 5 roles. A role is refused exactly when it lacks the operation's permission, with `FORBIDDEN` naming that permission. Anonymous callers reach only the public operations, no call gives an internal error, and a revoked session is refused. A new operation without a rule fails the test. The table is in [PERMISSIONS.md](PERMISSIONS.md).
+  - 6.2 OWASP Top 10:2025 pass, written up in [SECURITY.md](SECURITY.md):
+    - Rate limits on sign-in, registration and codes, refresh, the public emergency card, National ID and prescription-code look-ups, and uploads. Over a limit, the API answers `RATE_LIMITED` with `retryAfterSeconds`; uploads answer HTTP 429.
+    - Request limits (2,000 tokens, 10 levels deep, 20 top-level fields); batching off; CSRF prevention on; unexpected errors masked in production.
+    - One clock: every timestamp, and every consent and access window, now comes from the API server's clock. This fixes the handover stamped before its prescription (see 4.1). No migration was needed.
+    - `npm audit --omit=dev`: 0 vulnerabilities in the backend and frontend.
+    - New optional settings: `RATE_LIMITS`, `TRUST_PROXY`, `DB_POOL_MAX` (see `backend/.env.example`).
+  - 6.3 Load test (`npm run load:test`). With 100 signed-in sessions, 95% of answers come within 34 ms (target 300 ms): 98 requests a second, none failed. With no pauses at all, one API process serves 434 requests a second, 95% within 550 ms; above about 440 a second it is CPU-bound. The first run found audited reads queuing on the audit chain's lock (95% within 1,276 ms under stress). Three fixes followed: read entries are now group-committed, two lists audit their patients in parallel, and the database pool grew from 10 to 20 connections. Details are in [TESTING.md](TESTING.md#load-test).
+  - 6.4 Accessibility audit and bundle split:
+    - The axe sweep now also runs at 320 px and checks that no page scrolls sideways (WCAG 1.4.10). An audit run with axe's best-practice rules added found nothing in the app. It did find a race in the test: after a link click, axe could check a page that was still loading. The test now waits for the address to change.
+    - The 822 kB shared script is split. The app's own code is 112 kB (35 kB compressed). React, the router, Apollo, i18n and the GraphQL documents are now separate files, so a new release re-downloads only what changed.
+    - A build plugin (`frontend/build/graphqlDocuments.ts`) imports each GraphQL document directly instead of through the code generator's lookup table, which saves 36 kB.
+    - The first page still loads about the same compressed total (~220 kB).
+    - The production build was checked in the browser (`frontend-build` in `.claude/launch.json`).
+    - Not done, for you: a screen-reader pass with NVDA, and TalkBack on a phone.
+  - Tests: backend 329 pass (93.5% lines, 83.1% branches); frontend 186 component tests pass; 19 end-to-end tests pass. Type checks and the production build pass.
+  - Checked in the browser against the dev database: signed in as patient001 (Aya Abdelrahman) in the dev app and in the production build, and opened her record, emergency card and prescriptions. This added her sign-in sessions and record-view entries to the dev audit log, nothing else. The load test ran only on its own database, `smart_healthcare_load_test`, which is left in place for the next run.
 - [ ] 7 Final web app

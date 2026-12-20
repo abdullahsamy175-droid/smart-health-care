@@ -20,14 +20,15 @@ test files go to a temporary folder, which is emptied on every run.
 
 ## What is covered
 
-298 tests, verified 2026-12-20. Coverage: 93.0% of lines, 81.3% of branches, 95.9% of functions.
+329 tests, verified 2026-12-20. Coverage: 93.5% of lines, 83.1% of branches, 96.6% of functions.
 
 | Area | Tests check |
 |---|---|
 | National ID and crypto | 14-digit format, birth date, gender and governorate parsing, Arabic digits; AES-256-GCM round trip, wrong key, tampered data; blind index lookup |
 | Sign-in and sessions | Registration, email codes (expiry, 5-attempt lock, resend limit), login lockout, identical errors for unknown email and wrong password, forged or expired tokens, refresh-token rotation and reuse detection, idle and absolute timeouts, logout everywhere, suspended accounts |
-| Roles and consent | The full role × permission matrix; consent per section, per grantee, with expiry and revocation; role caps (a pharmacy never reads diagnoses); emergency access; a consent stays valid across a backwards step of the database clock |
-| Audit chain | Links, concurrency (40 writers), and detection of edited, re-hashed, deleted, inserted and cut-off entries; database triggers refuse UPDATE and DELETE |
+| Roles and consent | The full role × permission matrix; consent per section, per grantee, with expiry and revocation; role caps (a pharmacy never reads diagnoses); emergency access; a consent stays valid across a backwards step of the clock |
+| Audit chain | Links, concurrency (40 writers), group commit (300 entries at once, mixed with entries inside transactions; one bad entry fails only its own caller), and detection of edited, re-hashed, deleted, inserted and cut-off entries; database triggers refuse UPDATE and DELETE |
+| Security (Phase 6) | Every one of the 76 API operations called anonymously and as each of the 5 roles: allowed exactly when the role has the permission, `UNAUTHENTICATED` or `FORBIDDEN` naming the permission otherwise, never an internal error. Rate limits (aliases counted, uploads answer 429), request size, depth and breadth limits, no batching, CSRF prevention, security headers, CORS, cookie flags, errors masked in production, one clock. See [SECURITY.md](SECURITY.md) |
 | Records API | Each section checked and audited separately, exact National ID search, intake with attested consent, patients' access log |
 | Clinical | Visits, diagnoses, allergies, conditions, lab orders and results; who may write what |
 | Prescriptions | Allergy and duplicate checks, audited override, pharmacy code lookup, partial dispensing, refusal of cancelled, expired and tampered prescriptions |
@@ -41,6 +42,7 @@ test files go to a temporary folder, which is emptied on every run.
 **Not covered automatically:**
 - `src/server.ts`, which only starts the process; the dev-server checks at the end of each step exercise it.
 - `src/scripts/e2eServer.ts`, which starts the end-to-end backend; the end-to-end tests exercise it.
+- `src/scripts/loadTest.ts`, the load test below, run with `npm run load:test`.
 - The "database disconnected" branch of `health`.
 - Branches that only run in production, such as refusing to send codes without a real email provider.
 
@@ -65,13 +67,56 @@ Edge, so nothing is downloaded. CI installs Playwright's Chromium.
 | File | Checks |
 |---|---|
 | `journeys.e2e.ts` | Across roles: a patient shares with a doctor, who prescribes; the pharmacist dispenses from the code and the patient is told. A doctor uses emergency access; the patient sees it in their access log and an admin reviews it. The hospital registers a new patient and records a visit; the patient signs up with the same National ID, confirms the emailed code and finds the visit. An admin invites a pharmacist, who activates the account and dispenses. A stranger with no account opens a patient's emergency QR link; the patient sees the scan and turns the card off, and the link stops working. A patient asks for an appointment; the doctor suggests another time and the hospital desk confirms another request; the patient sees both. A patient sets medicine reminders, changes them and stops them. Pages of another role redirect home; after signing in, people return to the page they asked for; a wrong password is refused |
-| `a11y.e2e.ts` | axe-core, WCAG 2.0 and 2.1 A and AA rules including colour contrast, on every page of every role at 1280 px and 390 px, signed in against the seed: 36 pages and 12 open dialogs, including the public emergency card |
+| `a11y.e2e.ts` | axe-core, WCAG 2.0 and 2.1 A and AA rules including colour contrast, on every page of every role at 1280 px, 390 px and 320 px, signed in against the seed: 36 pages and 12 open dialogs, including the public emergency card. At each width the page must not scroll sideways (WCAG 1.4.10). `A11Y_BEST_PRACTICE=1` adds axe's best-practice rules; the Phase 6 audit ran with them and found nothing |
 | `keyboard.e2e.ts` | Signing in with the keyboard alone; the skip link; a visible focus outline on each stop; a dialog keeps focus, closes on Escape and returns focus to its button; every signed-in page reflows to 320 px without scrolling sideways |
 | `smoke.e2e.ts` | Each role signs in to its own home and out again |
 
 The tests run one at a time, in file order, because they share the seeded database and change it.
 Each run starts from a fresh seed. Automated checks find only some accessibility problems: a
 screen-reader pass with NVDA is still worth doing before a release.
+
+## Load test
+
+```powershell
+cd backend
+npm run load:test                 # 100 sessions for 60 s; about 2 minutes with the set-up
+npm run load:test -- --think 0    # stress: no pause between requests
+```
+
+Options: `--sessions` (100), `--seconds` (60), `--think` (2000), `--port` (4200).
+
+The script (`backend/src/scripts/loadTest.ts`) works as follows:
+- It recreates its own database, `smart_healthcare_load_test`, and fills it with the demo seed and the 100 test patients. Like the other test databases, a name that doesn't end in `_test` is refused.
+- It starts the API as a separate process, in production mode, with test-only keys and rate limits off, since every session comes from one address.
+- It signs in 100 sessions: 70 patients, 20 doctors, 6 hospital staff and 4 pharmacists.
+- Each session sends, in turn, the queries its pages send, taken from the app's own documents (`frontend/src/gql`). It pauses a random 0–2 s between requests, about one action a second per person, which is brisker than real use.
+- The first 5 seconds are a warm-up and are not counted.
+- The run fails if 95% of answers don't come within 300 ms, or if any request fails.
+
+Results on 2026-12-20, on the development machine (16 logical cores, Windows 11, PostgreSQL 17 in
+Docker on WSL, the load generator on the same machine):
+
+| Run | Requests a second | Median | 95% within | 99% within | Slowest | Failed |
+|---|---|---|---|---|---|---|
+| 100 sessions (the requirement) | 98 | 8 ms | **34 ms** | 64 ms | 135 ms | 0 |
+| Stress: 100 sessions, no pauses | 434 | 176 ms | 550 ms | 787 ms | 1,300 ms | 0 |
+
+**What the first run found.** With no pauses, 95% within was 1,276 ms at 158 requests a second.
+Every audited read opened its own transaction and locked the audit chain, so reads waited for each
+other. Three changes fixed it:
+- Read entries are now group-committed: entries that arrive together share one lock and one insert. Entries that go with a change are still written in that change's transaction.
+- The doctor's prescription list and the lab queue now audit their patients in parallel, not one by one.
+- The API now keeps up to 20 database connections instead of 10 (`DB_POOL_MAX`).
+
+**Capacity.** In the stress run, the API process uses one full CPU core, because Node runs
+JavaScript on one thread. A CPU profile splits the time like this:
+- about 30% building SQL text in Drizzle;
+- 13% writing to sockets;
+- the rest spread over GraphQL, the PostgreSQL driver and token checks.
+
+Above about 440 requests a second, requests queue. That is the load of 100 people each opening more
+than four pages a second. Serving more needs several API processes behind a load balancer, and they
+would need the shared rate-limit store listed in [SECURITY.md](SECURITY.md).
 
 ## Continuous integration
 

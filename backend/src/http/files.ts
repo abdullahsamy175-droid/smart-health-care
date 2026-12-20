@@ -14,6 +14,7 @@ import { env } from '../config/env.js';
 import { resolveAuth } from '../graphql/context.js';
 import { AppError } from '../graphql/errors.js';
 import { logger } from '../lib/logger.js';
+import { hit } from '../lib/rateLimit.js';
 import { type AuthInfo } from '../services/auth/sessions.js';
 import { can, type Permission } from '../services/authz/permissions.js';
 import { loadActorProfile } from '../services/authz/policy.js';
@@ -72,6 +73,11 @@ export function filesRouter(): Router {
         }
         // Lab files: whoever records lab results; other documents: whoever records visits.
         const caller = await callerFor(req, q.data.category === 'labs' ? 'lab:upload_result' : 'encounter:create');
+        const wait = hit('upload', `user:${caller.actor.userId}`);
+        if (wait > 0) {
+          res.status(429).set('Retry-After', String(wait)).json({ error: { code: 'RATE_LIMITED', message: `Too many uploads. Please wait ${wait} seconds and try again.`, retryAfterSeconds: wait } });
+          return;
+        }
         let fileName: string | undefined;
         try {
           fileName = req.header('x-file-name') ? decodeURIComponent(req.header('x-file-name')!) : undefined;

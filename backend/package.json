@@ -21,6 +21,7 @@
     "admin:create": "tsx src/scripts/createAdmin.ts",
     "schema:export": "tsx src/scripts/exportSchema.ts",
     "e2e:server": "tsx src/scripts/e2eServer.ts",
+    "load:test": "tsx src/scripts/loadTest.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

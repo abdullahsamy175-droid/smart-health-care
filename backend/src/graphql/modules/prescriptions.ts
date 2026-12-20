@@ -1,5 +1,5 @@
 import * as rxService from '../../services/prescriptions/service.js';
-import { caller, type GraphQLContext } from '../context.js';
+import { caller, type GraphQLContext, rateLimit } from '../context.js';
 
 export const prescriptionsTypeDefs = /* GraphQL */ `
   type SafetyFinding {
@@ -143,8 +143,11 @@ export const prescriptionsResolvers = {
   Query: {
     myIssuedPrescriptions: async (_: unknown, a: { paging?: unknown }, ctx: Ctx) =>
       rxService.issuedByMe(await caller(ctx, 'prescription:create'), a.paging),
-    prescriptionByCode: async (_: unknown, a: { code: string }, ctx: Ctx) =>
-      rxService.prescriptionByCode(await caller(ctx, 'prescription:view_by_code'), a.code),
+    prescriptionByCode: async (_: unknown, a: { code: string }, ctx: Ctx) => {
+      const c = await caller(ctx, 'prescription:view_by_code');
+      rateLimit(ctx, 'lookup');
+      return rxService.prescriptionByCode(c, a.code);
+    },
     pharmacyDispensations: async (_: unknown, a: { paging?: unknown }, ctx: Ctx) =>
       rxService.pharmacyDispensations(await caller(ctx, 'prescription:dispense'), a.paging),
   },

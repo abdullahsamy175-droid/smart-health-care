@@ -35,6 +35,8 @@ const testEnv = {
   BCRYPT_COST: '4', // fast hashing in tests; production default is 12
   UPLOAD_DIR: path.join(tmpdir(), 'smart-healthcare-test-uploads'), // emptied by globalSetup
   MAX_UPLOAD_MB: '1',
+  // Tests sign in many times a minute from one address; security.int.test.ts turns limits on.
+  RATE_LIMITS: 'off',
 };
 
 export default defineConfig({
@@ -44,8 +46,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // e2eServer.ts is exercised by the end-to-end tests (frontend/e2e), not here.
-      exclude: ['src/**/*.test.ts', 'src/test/**', 'src/server.ts', 'src/scripts/e2eServer.ts', 'src/db/schema/**'],
+      // e2eServer.ts is exercised by the end-to-end tests (frontend/e2e), loadTest.ts by `npm run load:test`.
+      exclude: ['src/**/*.test.ts', 'src/test/**', 'src/server.ts', 'src/scripts/e2eServer.ts', 'src/scripts/loadTest.ts', 'src/db/schema/**'],
       reporter: ['text-summary', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
       // A floor, not a goal: CI fails if coverage drops below today's level.

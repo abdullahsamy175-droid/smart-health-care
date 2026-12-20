@@ -9,6 +9,7 @@ import { AppError } from '../../graphql/errors.js';
 import { nationalIdCrypto } from '../crypto/index.js';
 import { InvalidNationalIdError, normalizeNationalId, parseNationalId } from '../crypto/nationalId.js';
 import {
+  CLOCK_SLACK_MS,
   READ_CAP,
   RECORD_CATEGORIES,
   type RecordCategory,
@@ -221,7 +222,7 @@ export async function sharedWithMe(caller: Caller) {
   if (actor.pharmacyId) grantee.push(eq(consents.granteePharmacyId, actor.pharmacyId));
   if (grantee.length === 0 || actor.role === 'patient' || actor.role === 'admin') return [];
   const cap = READ_CAP[actor.role];
-  const now = sql`now()`;
+  const now = new Date();
   const rows = await db
     .select({ consent: consents, patient: patients })
     .from(consents)
@@ -230,7 +231,7 @@ export async function sharedWithMe(caller: Caller) {
       and(
         eq(consents.status, 'active'),
         isNull(consents.revokedAt),
-        lte(consents.grantedAt, now),
+        lte(consents.grantedAt, new Date(now.getTime() + CLOCK_SLACK_MS)),
         or(isNull(consents.expiresAt), gt(consents.expiresAt, now)),
         or(...grantee),
       ),

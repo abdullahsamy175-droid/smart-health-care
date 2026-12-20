@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { bigint, check, index, numeric, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { createdAt, timestamps, tstz } from './_shared.js';
+import { createdAt, serverNow, timestamps, tstz } from './_shared.js';
 import { diagnosisStatus, encounterType, labReportStatus, labResultFlag, recordCategory } from './enums.js';
 import { users } from './identity.js';
 import { departments, doctors, hospitals } from './organizations.js';
@@ -75,7 +75,7 @@ export const diagnoses = pgTable(
     icd10Code: text(),
     description: text().notNull(),
     status: diagnosisStatus().notNull().default('provisional'),
-    diagnosedAt: tstz().notNull().defaultNow(),
+    diagnosedAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     notes: text(),
     ...timestamps,
   },
@@ -99,7 +99,7 @@ export const labReports = pgTable(
     hospitalId: uuid().references(() => hospitals.id, { onDelete: 'restrict' }),
     testName: text().notNull(),
     status: labReportStatus().notNull().default('ordered'),
-    orderedAt: tstz().notNull().defaultNow(),
+    orderedAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     resultedAt: tstz(),
     summary: text(),
     fileId: uuid().references(() => files.id, { onDelete: 'set null' }),

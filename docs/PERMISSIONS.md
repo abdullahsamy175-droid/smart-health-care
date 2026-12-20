@@ -33,6 +33,49 @@ Changing any table below means changing the code **and** the expected tables in 
 | `user:manage`, `organization:manage` | | | | | ✓ |
 | `break_glass:review`, `audit:read`, `stats:read_anonymized` | | | | | ✓ |
 
+### Operations: which permission each API call needs
+
+Checked through the real API by `backend/src/graphql/authzMatrix.int.test.ts` (Phase 6.1): every
+query and mutation is called anonymously and as each role. Roles without the permission get
+`FORBIDDEN` naming it; anonymous callers get `UNAUTHENTICATED`. A new operation fails that test
+until it is added to its table and here.
+
+| Needs | Operations |
+|---|---|
+| Nothing (anyone) | `health`, `emergencyCard`, `login`, `registerPatient`, `verifyEmail`, `resendVerificationCode`, `activateAccount`; `refreshSession` and `logout` use the refresh cookie |
+| Signed in, any role | `me`, `changePassword`, `logoutAllSessions`, `myNotifications`, `markNotificationsRead`, `hospitals`, `pharmacies`, `doctors`, `medications`, `myHospitals` |
+| `record:read_own` | `myRecord`, `updateMyProfile` |
+| `consent:manage_own` | `myConsents`, `grantConsent`, `changeConsent`, `revokeConsent` |
+| `access_log:read_own` | `myAccessLog` |
+| `emergency_card:manage_own` | `myEmergencyCard`, `createEmergencyCard`, `updateEmergencyCard`, `revokeEmergencyCard` |
+| `appointment:book_own` | `myAppointments`, `requestAppointment`, `cancelMyAppointment` |
+| `reminder:manage_own` | `myReminders`, `setReminder`, `stopReminder` |
+| `record:read_patient` or `record:read_own` | `patientRecord` (a patient only ever gets their own: `NOT_OWN_RECORD`) |
+| `record:read_patient` | `patientsSharedWithMe` |
+| `patient:search` | `findPatient` |
+| `patient:register` | `registerPatientAtIntake`, `updatePatientDemographics` |
+| `encounter:create` | `createEncounter` |
+| `diagnosis:create` | `addDiagnosis`, `updateDiagnosisStatus` |
+| `allergy:record` | `recordAllergy` |
+| `condition:record` | `addChronicCondition` |
+| `lab:order` | `orderLab` |
+| `lab:upload_result` | `recordLabResults`, `hospitalLabOrders`; also uploading a lab file |
+| `prescription:create` | `createPrescription`, `myIssuedPrescriptions` |
+| `prescription:cancel` | `cancelPrescription` |
+| `break_glass:invoke` | `breakGlass`, `myEmergencyAccesses` |
+| `appointment:manage` | `clinicAppointments`, `confirmAppointment`, `declineAppointment`, `recordAppointmentOutcome` |
+| `prescription:view_by_code` | `prescriptionByCode` |
+| `prescription:dispense` | `dispensePrescription`, `pharmacyDispensations` |
+| `user:manage` | `users`, `staffAccounts`, `createStaffAccount`, `resendStaffInvitation`, `setUserStatus` |
+| `organization:manage` | `createHospital`, `createPharmacy`, `createDepartment`, `createMedication`, `addDoctorToHospital`, `removeDoctorFromHospital` |
+| `break_glass:review` | `breakGlassAccesses`, `reviewBreakGlass` |
+| `audit:read` | `auditEvents`, `verifyAuditChain` |
+
+`encounter:create` also covers uploading other documents. Passing the role check is only the
+first gate: anything about a patient then goes through layer 2. Acting on a particular consent,
+appointment, reminder, diagnosis or prescription also needs it to be the caller's own (otherwise
+`NOT_FOUND` or `FORBIDDEN`).
+
 ## Layer 2 – Which parts of which patient's record (consent policy)
 
 **decision = role cap ∩ (own record | active consent | active break-glass)**
@@ -69,7 +112,7 @@ audit logs and break-glass events.
 - Consent can never widen a role: a pharmacy given `diagnoses` still cannot read diagnoses.
 - Revoking or changing a consent takes effect on the next request. A change (`changeConsent`) closes the old consent and opens the new one in one transaction, so access never lapses or doubles in between.
 - Break-glass requires a reason (at least 10 characters), is time-limited, is always audited (Step 2.6) and reviewed by an admin.
-- Time windows are checked against the database clock. A consent or emergency access counts from the moment it is created, with one minute of slack on its start time. Without it, a backwards clock correction (measured at up to ~200 ms under Docker) could briefly refuse a consent the patient has just given. A start time hours or days ahead is still ignored, and expiry is exact.
+- Time windows are checked against the API server's clock, the same clock every timestamp is stamped with (Phase 6; before, the database's clock was used, which runs a second or so apart under Docker). A consent or emergency access counts from the moment it is created, with one minute of slack on its start time. Without it, a backwards clock correction (measured at up to ~200 ms under Docker) could briefly refuse a consent the patient has just given. A start time hours or days ahead is still ignored, and expiry is exact.
 
 ### Denial reasons (`extensions.reason` on `FORBIDDEN`)
 

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, index, inet, integer, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { createdAt, timestamps, tstz } from './_shared.js';
+import { createdAt, serverNow, timestamps, tstz } from './_shared.js';
 import { accountStatus, otpPurpose, userRole } from './enums.js';
 
 /** Every account: patients, doctors, hospital staff, pharmacists, admins. */
@@ -47,7 +47,7 @@ export const sessions = pgTable(
     userAgent: text(),
     ip: inet(),
     createdAt: createdAt(),
-    lastActivityAt: tstz().notNull().defaultNow(),
+    lastActivityAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     expiresAt: tstz().notNull(),
     revokedAt: tstz(),
     revokeReason: text(),

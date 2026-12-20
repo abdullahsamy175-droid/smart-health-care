@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import type { Logger } from 'pino';
 import { db, type Db } from '../db/client.js';
 import { logger } from '../lib/logger.js';
+import { enforce, type RateRuleName } from '../lib/rateLimit.js';
 import { type AuthInfo, type RequestMeta, validateSession } from '../services/auth/sessions.js';
 import { verifyAccessToken } from '../services/auth/tokens.js';
 import { can, type Permission, requirePermission } from '../services/authz/permissions.js';
@@ -59,6 +60,11 @@ export async function buildContext({ req, res }: { req: Request; res: Response }
     auth,
     authFailure,
   };
+}
+
+/** Counts this call against a rate limit: per user when signed in, otherwise per IP address. */
+export function rateLimit(ctx: GraphQLContext, rule: RateRuleName): void {
+  enforce(rule, ctx.auth ? `user:${ctx.auth.userId}` : `ip:${ctx.meta.ip ?? 'unknown'}`);
 }
 
 /** Use at the top of any resolver that needs a signed-in user. */

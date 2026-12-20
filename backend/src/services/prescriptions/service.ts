@@ -83,7 +83,7 @@ async function runSafetyRules(tx: Tx, patientId: string, items: Array<{ medicati
       and(
         eq(prescriptions.patientId, patientId),
         inArray(prescriptions.status, ['issued', 'partially_dispensed']),
-        gt(prescriptions.expiresAt, sql`now()`),
+        gt(prescriptions.expiresAt, new Date()),
         inArray(prescriptionItems.medicationId, medIds),
       ),
     );
@@ -252,8 +252,7 @@ export async function issuedByMe(caller: Caller, raw: unknown) {
   if (!doctorId) throw new AppError('FORBIDDEN', 'Your account has no doctor profile.');
   const page = parseInput(pagingSchema, raw ?? {});
   const mine = await db.selectDistinct({ patientId: prescriptions.patientId }).from(prescriptions).where(eq(prescriptions.doctorId, doctorId));
-  const access = new Map<string, Awaited<ReturnType<typeof readableCategories>>>();
-  for (const { patientId } of mine) access.set(patientId, await readableCategories(caller.actor, patientId));
+  const access = new Map(await Promise.all(mine.map(async ({ patientId }) => [patientId, await readableCategories(caller.actor, patientId)] as const)));
   const patientIds = [...access].filter(([, sections]) => sections.includes('prescriptions')).map(([id]) => id);
 
   const rows = await loadPrescriptions({ doctorId, patientIds }, page);
@@ -264,10 +263,13 @@ export async function issuedByMe(caller: Caller, raw: unknown) {
       `${p.firstName} ${p.lastName}`,
     ]),
   );
-  for (const patientId of shown) {
-    const basis = await requirePatientAccess(caller.actor, patientId, 'prescriptions', 'read');
-    await auditRead(caller, patientId, 'prescriptions', basis, { view: 'issued_by_me' });
-  }
+  // In parallel: the audit entries then share one group commit (see services/audit).
+  await Promise.all(
+    shown.map(async (patientId) => {
+      const basis = await requirePatientAccess(caller.actor, patientId, 'prescriptions', 'read');
+      await auditRead(caller, patientId, 'prescriptions', basis, { view: 'issued_by_me' });
+    }),
+  );
   return rows.map((prescription) => ({
     prescription,
     patientName: access.get(prescription.patientId)?.includes('demographics') ? (names.get(prescription.patientId) ?? null) : null,

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { bigint, check, index, inet, jsonb, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { tstz } from './_shared.js';
+import { serverNow, tstz } from './_shared.js';
 import { auditAction, userRole } from './enums.js';
 
 /**
@@ -15,7 +15,7 @@ export const auditLogs = pgTable(
   'audit_logs',
   {
     id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
-    occurredAt: tstz().notNull().defaultNow(),
+    occurredAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     actorUserId: uuid(),
     actorRole: userRole(),
     action: auditAction().notNull(),
@@ -50,7 +50,7 @@ export const auditChainHead = pgTable(
     id: smallint().primaryKey().default(1),
     lastAuditId: bigint({ mode: 'number' }),
     lastHash: text().notNull(),
-    updatedAt: tstz().notNull().defaultNow(),
+    updatedAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
   },
   (t) => [
     check('audit_chain_head_single_row', sql`${t.id} = 1`),

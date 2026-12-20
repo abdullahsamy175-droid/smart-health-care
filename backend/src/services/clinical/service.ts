@@ -407,8 +407,9 @@ export async function hospitalLabOrders(caller: Caller) {
   const { actor } = caller;
   if (actor.hospitalIds.length === 0) throw new AppError('FORBIDDEN', 'Your account is not linked to a hospital.');
   const orders = await read.loadOpenLabOrders(actor.hospitalIds);
-  const access = new Map<string, RecordCategory[]>();
-  for (const patientId of new Set(orders.map((o) => o.patientId))) access.set(patientId, await readableCategories(actor, patientId));
+  const access = new Map<string, RecordCategory[]>(
+    await Promise.all([...new Set(orders.map((o) => o.patientId))].map(async (patientId) => [patientId, await readableCategories(actor, patientId)] as const)),
+  );
   const shown = orders.filter((o) => access.get(o.patientId)?.includes('labs'));
   const patientIds = [...new Set(shown.map((o) => o.patientId))];
   const doctorIds = [...new Set(shown.map((o) => o.orderedByDoctorId).filter((id): id is string => Boolean(id)))];
@@ -422,10 +423,13 @@ export async function hospitalLabOrders(caller: Caller) {
       (d) => [d.id, d.name],
     ),
   );
-  for (const patientId of patientIds) {
-    const basis = await requirePatientAccess(actor, patientId, 'labs', 'read');
-    await read.auditRead(caller, patientId, 'labs', basis, { view: 'lab_queue' });
-  }
+  // In parallel: the audit entries then share one group commit (see services/audit).
+  await Promise.all(
+    patientIds.map(async (patientId) => {
+      const basis = await requirePatientAccess(actor, patientId, 'labs', 'read');
+      await read.auditRead(caller, patientId, 'labs', basis, { view: 'lab_queue' });
+    }),
+  );
   return shown.map((labReport) => ({
     labReport,
     patientName: access.get(labReport.patientId)?.includes('demographics') ? (names.get(labReport.patientId) ?? null) : null,

@@ -65,6 +65,7 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm test` | All tests (needs the Postgres container running) |
 | `npm run test:unit` / `test:integration` | Only unit tests / only database tests |
 | `npm run test:coverage` | All tests plus a coverage report (`backend/coverage/index.html`) |
+| `npm run load:test` | 100 signed-in sessions against a throwaway database; checks that 95% of answers take under 300 ms ([docs/TESTING.md](docs/TESTING.md#load-test)) |
 
 Integration tests use a separate database, `smart_healthcare_test`, which is dropped, recreated and migrated on every run. Your development data is never touched. GitHub Actions runs the same checks on every push; see [docs/TESTING.md](docs/TESTING.md).
 

@@ -154,23 +154,22 @@ export async function loadActorProfile(auth: Pick<AuthInfo, 'userId' | 'role'>):
 }
 
 /**
- * "Now" for time-window checks. Defaults to the DATABASE clock, because grantedAt/startedAt
- * are stamped by the database: comparing them with the app server's clock breaks as soon as
- * the two clocks differ by a few milliseconds. Pass a Date only to evaluate a fixed moment.
+ * "Now" for time-window checks: the API server's clock, the one every timestamp is stamped with
+ * (Phase 6: one clock; the database's own clock is never mixed in, as it can run a second or so
+ * apart under Docker). Pass a Date only to evaluate a fixed moment.
  */
 type At = Date | undefined;
-const nowSql = (at: At) => at ?? sql`now()`;
+const nowAt = (at: At) => at ?? new Date();
 
 /**
- * "Has it started?" grantedAt/startedAt are stamped by the database at creation. When the
- * database clock is stepped backwards (time sync, a VM clock correction: we measured steps of
- * ~200 ms and drift of ~1 s under Docker), something created a moment ago briefly has a start
- * time after now(), and a strict `start <= now()` would refuse a patient's brand-new consent
- * while the doctor waits. A minute of slack absorbs that; a start genuinely in the future
- * (hours or days) is still ignored. A check at a fixed moment (`at`) stays strict.
+ * "Has it started?" When the server clock is stepped backwards (time sync, a VM clock
+ * correction: steps of ~200 ms were measured under Docker), something created a moment ago
+ * briefly has a start time after now, and a strict `start <= now` would refuse a patient's
+ * brand-new consent while the doctor waits. A minute of slack absorbs that; a start genuinely in
+ * the future (hours or days) is still ignored. A check at a fixed moment (`at`) stays strict.
  */
-const CLOCK_SLACK = sql`interval '1 minute'`;
-const startedBy = (column: Parameters<typeof lte>[0], at: At) => (at ? lte(column, at) : lte(column, sql`now() + ${CLOCK_SLACK}`));
+export const CLOCK_SLACK_MS = 60_000;
+const startedBy = (column: Parameters<typeof lte>[0], at: At) => lte(column, at ?? new Date(Date.now() + CLOCK_SLACK_MS));
 
 /** Scopes from consents that are active now and name this user, their hospital(s) or pharmacy. */
 export async function applicableConsentScopes(
@@ -178,7 +177,7 @@ export async function applicableConsentScopes(
   patientId: string,
   at?: Date,
 ): Promise<Set<RecordCategory>> {
-  const now = nowSql(at);
+  const now = nowAt(at);
   const grantee: SQL[] = [];
   if (actor.doctorId) grantee.push(eq(consents.granteeDoctorId, actor.doctorId));
   if (actor.hospitalIds.length) grantee.push(inArray(consents.granteeHospitalId, actor.hospitalIds));
@@ -204,7 +203,7 @@ export async function applicableConsentScopes(
 /** True if this doctor has an open (started, unexpired) break-glass on the patient. */
 export async function hasActiveBreakGlass(actor: ActorProfile, patientId: string, at?: Date): Promise<boolean> {
   if (actor.role !== 'doctor') return false;
-  const now = nowSql(at);
+  const now = nowAt(at);
   const [row] = await db
     .select({ id: breakGlassAccesses.id })
     .from(breakGlassAccesses)
@@ -231,7 +230,7 @@ export async function activeBreakGlassUntil(actor: ActorProfile, patientId: stri
         eq(breakGlassAccesses.patientId, patientId),
         eq(breakGlassAccesses.userId, actor.userId),
         startedBy(breakGlassAccesses.startedAt, undefined),
-        gt(breakGlassAccesses.expiresAt, sql`now()`),
+        gt(breakGlassAccesses.expiresAt, new Date()),
       ),
     );
   return row?.until ?? null;

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { createdAt, timestamps, tstz } from './_shared.js';
+import { createdAt, serverNow, timestamps, tstz } from './_shared.js';
 import { checkStatus, interactionSeverity, prescriptionStatus } from './enums.js';
 import { users } from './identity.js';
 import { doctors, pharmacies } from './organizations.js';
@@ -24,7 +24,7 @@ export const prescriptions = pgTable(
       .references(() => doctors.id, { onDelete: 'restrict' }),
     encounterId: uuid().references(() => encounters.id, { onDelete: 'restrict' }),
     status: prescriptionStatus().notNull().default('issued'),
-    issuedAt: tstz().notNull().defaultNow(),
+    issuedAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     expiresAt: tstz().notNull(),
     notes: text(),
     signature: text().notNull(),
@@ -86,7 +86,7 @@ export const prescriptionDispensations = pgTable(
     dispensedBy: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
-    dispensedAt: tstz().notNull().defaultNow(),
+    dispensedAt: tstz().notNull().defaultNow().$defaultFn(serverNow),
     /** [{ prescriptionItemId, quantity }] */
     items: jsonb().notNull(),
     notes: text(),

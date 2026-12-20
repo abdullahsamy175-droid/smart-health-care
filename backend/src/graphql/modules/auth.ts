@@ -2,7 +2,7 @@ import * as authService from '../../services/auth/service.js';
 import type { IssuedSession, RegisterPatientInput } from '../../services/auth/service.js';
 import type { UserRow } from '../../services/auth/sessions.js';
 import { permissionsFor } from '../../services/authz/permissions.js';
-import { type GraphQLContext, requireAuth } from '../context.js';
+import { type GraphQLContext, rateLimit, requireAuth } from '../context.js';
 import { clearRefreshCookie, readCookie, REFRESH_COOKIE, setRefreshCookie } from '../cookies.js';
 import { unauthenticated } from '../errors.js';
 
@@ -121,18 +121,29 @@ export const authResolvers = {
     },
   },
   Mutation: {
-    registerPatient: (_: unknown, { input }: { input: RegisterPatientInput }, ctx: GraphQLContext) =>
-      authService.registerPatient(input, ctx.meta),
+    registerPatient: (_: unknown, { input }: { input: RegisterPatientInput }, ctx: GraphQLContext) => {
+      rateLimit(ctx, 'signUp');
+      return authService.registerPatient(input, ctx.meta);
+    },
 
-    verifyEmail: async (_: unknown, args: { email: string; code: string }, ctx: GraphQLContext) =>
-      respondWithSession(ctx, await authService.verifyEmail(args.email, args.code, ctx.meta)),
+    verifyEmail: async (_: unknown, args: { email: string; code: string }, ctx: GraphQLContext) => {
+      rateLimit(ctx, 'signIn');
+      return respondWithSession(ctx, await authService.verifyEmail(args.email, args.code, ctx.meta));
+    },
 
-    resendVerificationCode: (_: unknown, args: { email: string }) => authService.resendVerificationCode(args.email),
+    resendVerificationCode: (_: unknown, args: { email: string }, ctx: GraphQLContext) => {
+      rateLimit(ctx, 'signUp');
+      return authService.resendVerificationCode(args.email);
+    },
 
-    login: async (_: unknown, args: { email: string; password: string }, ctx: GraphQLContext) =>
-      respondWithSession(ctx, await authService.login(args.email, args.password, ctx.meta)),
+    login: async (_: unknown, args: { email: string; password: string }, ctx: GraphQLContext) => {
+      rateLimit(ctx, 'signIn');
+      return respondWithSession(ctx, await authService.login(args.email, args.password, ctx.meta));
+    },
 
     refreshSession: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      // Over the limit: refuse without clearing the cookie, so the session survives to retry.
+      rateLimit(ctx, 'refresh');
       try {
         return respondWithSession(ctx, await authService.refresh(readCookie(ctx.req, REFRESH_COOKIE), ctx.meta));
       } catch (err) {
@@ -147,11 +158,16 @@ export const authResolvers = {
       return true;
     },
 
-    activateAccount: async (_: unknown, a: { email: string; code: string; password: string }, ctx: GraphQLContext) =>
-      respondWithSession(ctx, await authService.activateAccount(a.email, a.code, a.password, ctx.meta)),
+    activateAccount: async (_: unknown, a: { email: string; code: string; password: string }, ctx: GraphQLContext) => {
+      rateLimit(ctx, 'signIn');
+      return respondWithSession(ctx, await authService.activateAccount(a.email, a.code, a.password, ctx.meta));
+    },
 
-    changePassword: (_: unknown, a: { currentPassword: string; newPassword: string }, ctx: GraphQLContext) =>
-      authService.changePassword(requireAuth(ctx), a.currentPassword, a.newPassword, ctx.meta),
+    changePassword: (_: unknown, a: { currentPassword: string; newPassword: string }, ctx: GraphQLContext) => {
+      const auth = requireAuth(ctx);
+      rateLimit(ctx, 'signIn');
+      return authService.changePassword(auth, a.currentPassword, a.newPassword, ctx.meta);
+    },
 
     logoutAllSessions: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       const auth = requireAuth(ctx);

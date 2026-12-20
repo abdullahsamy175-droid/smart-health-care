@@ -8,8 +8,9 @@ import helmet from 'helmet';
 import { env, isProduction } from './config/env.js';
 import { buildContext, type GraphQLContext } from './graphql/context.js';
 import { filesRouter } from './http/files.js';
+import { depthLimitRule, GRAPHQL_LIMITS, rootFieldLimitRule } from './graphql/limits.js';
 import { resolvers, typeDefs } from './graphql/schema.js';
-import { logger } from './lib/logger.js';
+import { maskInternalError } from './graphql/errors.js';
 
 export async function createApp() {
   const app = express();
@@ -19,19 +20,20 @@ export async function createApp() {
     typeDefs,
     resolvers,
     introspection: !isProduction,
+    // Size, depth and breadth limits (Phase 6.2). Batched requests stay off (Apollo's default),
+    // and Apollo's CSRF prevention stays on (also its default).
+    parseOptions: { maxLexicalTokens: GRAPHQL_LIMITS.maxTokens },
+    validationRules: [depthLimitRule, rootFieldLimitRule],
+    allowBatchedHttpRequests: false,
+    csrfPrevention: true,
     plugins: [ApolloServerPluginDrainHttpServer({ httpServer })],
-    // Hide stack traces and internal messages from clients in production.
-    formatError: (formatted, error) => {
-      if (isProduction && formatted.extensions?.code === 'INTERNAL_SERVER_ERROR') {
-        logger.error({ err: error }, 'Unhandled GraphQL error');
-        return { message: 'Internal server error', extensions: { code: 'INTERNAL_SERVER_ERROR' } };
-      }
-      return formatted;
-    },
+    formatError: (formatted, error) => maskInternalError(formatted, error, isProduction),
   });
   await apollo.start();
 
   app.disable('x-powered-by');
+  // Behind a load balancer, take the client's address from X-Forwarded-For (rate limits, audit).
+  app.set('trust proxy', env.TRUST_PROXY);
   // The Apollo Sandbox page loads scripts from Apollo's CDN, so the strict CSP is production-only.
   app.use(helmet({ contentSecurityPolicy: isProduction ? undefined : false, crossOriginEmbedderPolicy: false }));
 

@@ -316,7 +316,7 @@ export async function login(emailInput: string, password: string, meta: RequestM
       .update(users)
       .set({
         failedLoginCount: sql`CASE WHEN ${next} >= ${MAX_FAILED_LOGINS} THEN 0 ELSE ${next} END`,
-        lockedUntil: sql`CASE WHEN ${next} >= ${MAX_FAILED_LOGINS} THEN now() + make_interval(mins => ${LOCKOUT_MINUTES}) ELSE ${users.lockedUntil} END`,
+        lockedUntil: sql`CASE WHEN ${next} >= ${MAX_FAILED_LOGINS} THEN ${new Date(Date.now() + LOCKOUT_MINUTES * 60_000)}::timestamptz ELSE ${users.lockedUntil} END`,
       })
       .where(eq(users.id, user.id));
     await recordAudit(db, {
