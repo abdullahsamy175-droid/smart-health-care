@@ -25,6 +25,20 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications');
   });
 
+  it('keeps Sharing marked on its other pages (emergency card, who viewed)', () => {
+    render(
+      <MemoryRouter initialEntries={['/patient/emergency-card']}>
+        <AppShell user={{ fullName: 'Sara Ali', email: 'sara.ali@demo.test', role: 'patient' }} onSignOut={vi.fn()}>
+          <p>Page content</p>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const sharing = screen.getAllByRole('link', { name: 'Sharing' });
+    expect(sharing).toHaveLength(2);
+    for (const link of sharing) expect(link).toHaveAttribute('aria-current', 'true');
+    expect(screen.queryAllByRole('link', { current: 'page' })).toHaveLength(0);
+  });
+
   it('opens the search below wide screens, focusing it, and closes it with Escape', async () => {
     renderShell('doctor', vi.fn(), <input aria-label="National ID" />);
     const toggle = screen.getByRole('button', { name: 'Search by National ID' });

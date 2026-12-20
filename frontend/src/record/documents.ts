@@ -71,10 +71,12 @@ export const PatientRecordQuery = graphql(`
       }
       diagnoses(paging: { limit: 200 }) @include(if: $diagnoses) {
         ...RecordDiagnosisFields
+        ...TimelineDiagnosisFields
         mine
       }
       prescriptions(paging: { limit: 200 }) @include(if: $prescriptions) {
         ...RecordPrescriptionFields
+        ...TimelinePrescriptionFields
         mine
       }
       labReports(paging: { limit: 200 }) @include(if: $labs) {

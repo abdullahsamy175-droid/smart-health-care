@@ -70,6 +70,7 @@ test('pages before signing in', async ({ page }) => {
     { name: 'verify email', open: go('/verify-email') },
     { name: 'activate', open: go('/activate') },
     { name: 'not found', open: go('/no-such-page') },
+    { name: 'emergency card, not valid', open: go('/emergency#not-a-card') },
   ]);
 });
 
@@ -79,7 +80,20 @@ test('patient pages', async ({ page }) => {
     { name: 'record', open: go('/patient'), dialog: (p) => p.getByRole('button', { name: /Edit contact details/ }).click() },
     { name: 'sharing', open: go('/patient/sharing'), dialog: (p) => p.getByRole('button', { name: 'Share my record' }).click() },
     { name: 'access log', open: go('/patient/access-log') },
-    { name: 'prescriptions', open: go('/patient/prescriptions') },
+    { name: 'prescriptions', open: go('/patient/prescriptions'), dialog: (p) => p.getByRole('button', { name: 'Change times for Paracetamol' }).click() },
+    { name: 'appointments', open: go('/patient/appointments'), dialog: (p) => p.getByRole('button', { name: 'Ask for an appointment' }).click() },
+    { name: 'emergency card', open: go('/patient/emergency-card'), dialog: (p) => p.getByRole('button', { name: 'Replace QR code' }).click() },
+    {
+      // What the QR code opens (Sara's own card, opened while signed in).
+      name: 'emergency card as scanned',
+      open: async (p) => {
+        const card = p.waitForResponse((r) => r.request().postDataJSON()?.operationName === 'MyEmergencyCard');
+        await p.goto('/patient/emergency-card');
+        const token = ((await (await card).json()) as { data: { myEmergencyCard: { token: string } } }).data.myEmergencyCard.token;
+        await p.goto(`/emergency#${token}`);
+        await expect(p.getByRole('heading', { name: 'Emergency medical information' })).toBeVisible();
+      },
+    },
     { name: 'notifications', open: go('/notifications') },
   ]);
 });
@@ -88,6 +102,7 @@ test('doctor pages', async ({ page }) => {
   await as(page, PEOPLE.karim);
   await sweep(page, [
     { name: 'patients', open: go('/doctor') },
+    { name: 'appointments', open: go('/doctor/appointments'), dialog: (p) => p.getByRole('button', { name: 'Suggest another time' }).first().click() },
     { name: 'record', open: via('/doctor', /^Open record of Sara Ali/), dialog: (p) => p.getByRole('button', { name: 'Add a diagnosis' }).click() },
     { name: 'prescribe', open: async (p) => (await via('/doctor', /^Open record of Sara Ali/)(p), await p.getByRole('link', { name: 'Write a prescription' }).click()) },
     { name: 'issued prescriptions', open: go('/doctor/prescriptions') },
@@ -116,6 +131,7 @@ test('hospital staff pages', async ({ page }) => {
   await as(page, PEOPLE.mona);
   await sweep(page, [
     { name: 'intake', open: go('/hospital') },
+    { name: 'appointments', open: go('/hospital/appointments'), dialog: (p) => p.getByRole('button', { name: 'Decline' }).first().click() },
     { name: 'patients', open: go('/hospital/patients') },
     { name: 'record', open: via('/hospital/patients', /^Open record of Sara Ali/), dialog: (p) => p.getByRole('button', { name: 'Record a visit' }).click() },
     { name: 'lab queue', open: go('/hospital/lab') },

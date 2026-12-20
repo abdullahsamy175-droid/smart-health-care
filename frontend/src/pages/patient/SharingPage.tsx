@@ -2,8 +2,10 @@ import { useMutation, useQuery } from '@apollo/client/react';
 import { Building2, Pencil, Pill, Share2, Stethoscope, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PATIENT_SHARING_PAGES } from '../../app/navigation';
 import { PageHeader } from '../../app/PageHeader';
 import { PageError, PageLoading } from '../../app/PageStatus';
+import { SectionNav } from '../../app/SectionNav';
 import type { ConsentFieldsFragment, GranteeType } from '../../gql/graphql';
 import { readError } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
@@ -56,6 +58,7 @@ export function SharingPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
+      <SectionNav label={t('nav.sharingPages')} pages={PATIENT_SHARING_PAGES} />
       <PageHeader
         title={t('sharing.title')}
         description={t('sharing.intro')}

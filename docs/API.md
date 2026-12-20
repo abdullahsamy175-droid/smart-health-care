@@ -1,7 +1,7 @@
 # Smart HealthCare – API
 
 GraphQL at `POST /graphql`; file bytes over REST at `/api/files`. Every operation except
-registration, sign-in and `health` needs `Authorization: Bearer <access token>` (see [AUTH.md](AUTH.md)).
+registration, sign-in, `health` and `emergencyCard(token)` needs `Authorization: Bearer <access token>` (see [AUTH.md](AUTH.md)).
 In development, the Apollo Sandbox at `http://localhost:4000/graphql` lists every field with its description.
 
 Who may do what is in [PERMISSIONS.md](PERMISSIONS.md). Every read of a patient's record and every
@@ -46,6 +46,13 @@ access to this patient ends, or `null` when there is none. On diagnoses and pres
 says whether the caller wrote them: only the author can change a diagnosis's status or cancel a
 prescription.
 
+**For the history (Step 4.1).** Diagnoses and prescriptions have `hospitalName`: the hospital of
+the visit they were made in, or `null` when they weren't made in a visit. Prescriptions also have
+`dispensations`, every handover at a pharmacy, oldest first, with the pharmacy and what it gave.
+The pharmacist's name and note are given only to staff of the pharmacy that handed it over (as in
+`prescriptionByCode`); everyone else gets `null` for them. The web app's History tab builds one
+list from these sections; it needs no separate query, so it follows each section's consent check.
+
 **A doctor's own lists.** `myIssuedPrescriptions` returns the prescriptions the doctor wrote, for
 patients who still let them read prescriptions; each view is audited per patient.
 `myEmergencyAccesses` returns the doctor's emergency accesses with the reason, whether each is
@@ -62,6 +69,9 @@ still read the patient's personal details. `myHospitals` returns the hospitals t
 | Consent | `myConsents`, `myAccessLog`, `myEmergencyAccesses` (doctors) | `grantConsent`, `changeConsent`, `revokeConsent`, `breakGlass` |
 | Clinical | `hospitalLabOrders` (hospital staff and doctors) | `createEncounter`, `addDiagnosis`, `updateDiagnosisStatus`, `recordAllergy`, `addChronicCondition`, `orderLab`, `recordLabResults` |
 | Prescriptions | `prescriptionByCode` and `pharmacyDispensations` (pharmacists), `myIssuedPrescriptions` (doctors) | `createPrescription`, `cancelPrescription`, `dispensePrescription` |
+| Emergency card | `myEmergencyCard` (patients), `emergencyCard(token)` (no sign-in) | `createEmergencyCard`, `updateEmergencyCard`, `revokeEmergencyCard` |
+| Appointments | `myAppointments` (patients), `clinicAppointments(past)` (doctors and hospital staff) | `requestAppointment`, `cancelMyAppointment`, `confirmAppointment`, `declineAppointment`, `recordAppointmentOutcome` |
+| Reminders | `myReminders` | `setReminder`, `stopReminder` |
 | Notifications | `myNotifications` | `markNotificationsRead` |
 | Administration | `users`, `staffAccounts`, `breakGlassAccesses`, `auditEvents`, `verifyAuditChain` | `createHospital`, `createPharmacy`, `createDepartment`, `createMedication`, `createStaffAccount`, `resendStaffInvitation`, `setUserStatus`, `addDoctorToHospital`, `removeDoctorFromHospital`, `reviewBreakGlass` |
 
@@ -128,6 +138,45 @@ read (each patient listed is audited as a lab read). For a test with a file:
 2. Call `recordLabResults` with the returned `fileId`, plus `labReportId` to complete an order (or `testName` for a new report).
 3. The patient is notified.
 
+**Emergency card.** A patient turns the card on with `createEmergencyCard(shows)`, choosing any of
+`name_age`, `blood_type`, `allergies`, `conditions` and `emergency_contact`. The card's `token` (43
+characters) goes in the QR as `/emergency#<token>`: after the `#`, so it is never sent to a web
+server or written to its logs. The server keeps only the token's SHA-256 hash.
+- `emergencyCard(token)` needs no sign-in and returns only what the patient chose, never the
+  National ID or anything else from the record. A token that is unknown, malformed or revoked
+  returns `null`.
+- Every scan is audited (`read` on `emergency_card`; a signed-in clinician is named in the log) and
+  the patient is notified, at most once every 10 minutes.
+- `updateEmergencyCard(shows)` changes what it shows and keeps the QR. Calling
+  `createEmergencyCard` again replaces the QR (the old one stops working); `revokeEmergencyCard`
+  turns it off. A patient has at most one active card.
+
+**Appointments.** There are no published time slots: the patient asks, the clinic replies.
+1. The patient calls `requestAppointment(input)` with a doctor, one of that doctor's hospitals (or
+   `hospitalId: null` for the doctor's own clinic), a start time and a reason. The time must be at
+   least an hour away and within 180 days, and a patient can have 3 requests waiting at once. The
+   doctor is notified.
+2. `clinicAppointments(past)` is the clinic's list: a doctor sees their own appointments; hospital
+   staff see those at their hospitals. Each list read is audited (`appointment_list`).
+3. The doctor or desk calls `confirmAppointment(id, input)`. Without `start` it confirms the time
+   asked for; with a different `start`, a `note` for the patient is required (`requestedStart`
+   keeps what was asked). `durationMinutes` is 5–240 (default 30). A confirmed appointment can be
+   moved the same way. `declineAppointment(id, note)` declines a request or cancels a booking.
+4. After it starts, `recordAppointmentOutcome(id, outcome)` marks it `completed` or `no_show`.
+5. The patient can `cancelMyAppointment(id)` until it starts.
+
+The other side is notified at each step. Only the patient's name, age and reason go to the clinic;
+an appointment shares nothing from the record.
+
+**Medicine reminders.** `setReminder(input)` sets 1–6 daily times (`HH:MM`) for one medicine on
+the patient's current prescription, in the patient's time zone (an IANA name such as
+`Africa/Cairo`). Calling it again replaces the times. Reminders run from today for the
+prescription's number of days, and only while the prescription is issued, partly or fully
+collected, and not expired; otherwise it gives `CONFLICT`. A scheduler in the server checks every
+minute and sends each due time once, as a `reminder` notification; a time missed by more than 30
+minutes (for example while the server was down) is skipped rather than sent late. Reminders stop
+when the course ends, when the prescription is cancelled or expires, or with `stopReminder(id)`.
+
 ## Files
 
 ```
@@ -162,8 +211,6 @@ storage is a deployment task for Phase 7.
 ## Not in this step
 
 These are deferred to their phases:
-- appointments
-- the emergency QR card
 - the AI symptom checker and AI interaction check (the rule-based safety check above already runs)
 - anonymised statistics
-- real email/SMS delivery
+- real email/SMS delivery (reminders and appointment updates are in-app notifications for now)

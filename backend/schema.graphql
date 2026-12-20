@@ -73,6 +73,56 @@ enum AllergySeverity {
   severe
 }
 
+type Appointment {
+  """
+  For a cancelled appointment: true if the patient cancelled, false if the clinic did
+  """
+  cancelledByPatient: Boolean
+  createdAt: DateTime!
+  doctorId: ID!
+  doctorName: String!
+  doctorSpecialty: String!
+  end: DateTime!
+
+  """Null for the doctor's own clinic"""
+  hospitalId: ID
+  hospitalName: String
+  id: ID!
+  patientAge: Int!
+  patientId: ID!
+  patientName: String!
+
+  """The patient's reason"""
+  reason: String
+
+  """
+  The time the patient asked for (differs from start when the clinic chose another)
+  """
+  requestedStart: DateTime
+
+  """The clinic's note: why the time changed, or why it was declined"""
+  responseNote: String
+  start: DateTime!
+  status: AppointmentStatus!
+}
+
+enum AppointmentOutcome {
+  completed
+  no_show
+}
+
+enum AppointmentStatus {
+  cancelled
+  completed
+  confirmed
+
+  """The patient didn't come"""
+  no_show
+
+  """Asked for by the patient, waiting for the clinic"""
+  requested
+}
+
 type AuditChainProblem {
   auditId: ID
   detail: String!
@@ -165,6 +215,19 @@ type ChronicCondition {
   id: ID!
   isActive: Boolean!
   notes: String
+}
+
+input ConfirmAppointmentInput {
+  """Defaults to the current length (30 minutes for a request)"""
+  durationMinutes: Int
+
+  """
+  Required when the time differs from the one asked for; the patient sees it
+  """
+  note: String
+
+  """Leave empty to confirm the time the patient asked for"""
+  start: DateTime
 }
 
 type Consent {
@@ -330,6 +393,9 @@ type Diagnosis {
   doctorId: ID!
   doctorName: String!
   encounterId: ID
+
+  """The hospital of the visit it was made in, if any"""
+  hospitalName: String
   icd10Code: String
   id: ID!
 
@@ -405,6 +471,63 @@ type EmergencyAccess {
   id: ID!
   patientId: ID!
   startedAt: DateTime!
+}
+
+"""The signed-in patient's emergency QR card."""
+type EmergencyCard {
+  createdAt: DateTime!
+  id: ID!
+
+  """When it was last scanned"""
+  lastUsedAt: DateTime
+  shows: [EmergencyCardField!]!
+
+  """
+  Goes in the QR (the web app's /emergency#<token> page). Anyone holding it can open the card.
+  """
+  token: String!
+}
+
+type EmergencyCardAllergy {
+  name: String!
+  reaction: String
+
+  """mild, moderate, severe or life_threatening"""
+  severity: String!
+}
+
+type EmergencyCardCondition {
+  icd10Code: String
+  name: String!
+}
+
+"""What an emergency card shows when scanned."""
+enum EmergencyCardField {
+  """Current allergies and how severe they are"""
+  allergies
+  blood_type
+
+  """Current long-term conditions"""
+  conditions
+  emergency_contact
+
+  """Name, age and sex"""
+  name_age
+}
+
+"""
+What a scan shows. A field the patient chose not to show is null; shows lists what they chose.
+"""
+type EmergencyCardView {
+  age: Int
+  allergies: [EmergencyCardAllergy!]
+  bloodType: String
+  conditions: [EmergencyCardCondition!]
+  emergencyContact: EmergencyContact
+  firstName: String
+  gender: String
+  lastName: String
+  shows: [EmergencyCardField!]!
 }
 
 type EmergencyContact {
@@ -600,6 +723,29 @@ type Medication {
   strength: String
 }
 
+"""
+An in-app reminder to take a prescribed medicine at set times each day.
+"""
+type MedicineReminder {
+  dosage: String!
+
+  """
+  The course's last day; null when the prescription gives no number of days
+  """
+  endsOn: String
+  frequency: String!
+  id: ID!
+  medicine: String!
+  prescriptionId: ID!
+  prescriptionItemId: ID!
+  startsOn: String!
+  strength: String
+  timeZone: String!
+
+  """Times of day, HH:MM, in timeZone"""
+  times: [String!]!
+}
+
 type Mutation {
   """
   For staff invited by an admin: confirms the emailed code, sets your own password and signs in.
@@ -619,6 +765,9 @@ type Mutation {
   """
   breakGlass(durationMinutes: Int, patientId: ID!, reason: String!): EmergencyAccess!
 
+  """Patients: cancel one of your upcoming appointments."""
+  cancelMyAppointment(id: ID!): Appointment!
+
   """The prescribing doctor, before any of it is dispensed."""
   cancelPrescription(id: ID!, reason: String!): Prescription!
 
@@ -632,7 +781,15 @@ type Mutation {
   Checks the current password, sets a new one and signs out every other session.
   """
   changePassword(currentPassword: String!, newPassword: String!): Boolean!
+
+  """
+  Clinics: confirm a request (at its time or another), or move a confirmed appointment.
+  """
+  confirmAppointment(id: ID!, input: ConfirmAppointmentInput): Appointment!
   createDepartment(hospitalId: ID!, name: String!): Department!
+
+  """Patients: turn the card on, or replace it (the old QR stops working)."""
+  createEmergencyCard(shows: [EmergencyCardField!]!): EmergencyCard!
 
   """Doctors and hospital staff (encounters write access)."""
   createEncounter(input: CreateEncounterInput!): Encounter!
@@ -647,6 +804,11 @@ type Mutation {
   Creates the account and emails a code; the person sets their own password with activateAccount.
   """
   createStaffAccount(input: CreateStaffAccountInput!): User!
+
+  """
+  Clinics: decline a request or cancel a confirmed appointment, with a note for the patient.
+  """
+  declineAppointment(id: ID!, note: String!): Appointment!
 
   """Pharmacists: dispense all or part of a prescription."""
   dispensePrescription(code: String!, items: [DispenseItemInput!]!, notes: String): PharmacyPrescription!
@@ -664,6 +826,9 @@ type Mutation {
   orderLab(input: OrderLabInput!): LabReport!
   recordAllergy(input: RecordAllergyInput!): Allergy!
 
+  """Clinics: after it starts, mark a confirmed appointment done or missed."""
+  recordAppointmentOutcome(id: ID!, outcome: AppointmentOutcome!): Appointment!
+
   """Doctors and hospital staff. The patient is notified."""
   recordLabResults(input: RecordLabResultsInput!): LabReport!
 
@@ -680,6 +845,11 @@ type Mutation {
   removeDoctorFromHospital(doctorId: ID!, hospitalId: ID!): Boolean!
 
   """
+  Patients: ask a doctor for an appointment (at most 3 requests waiting at once).
+  """
+  requestAppointment(input: RequestAppointmentInput!): Appointment!
+
+  """
   Emails a new activation code to someone invited who has not activated yet.
   """
   resendStaffInvitation(userId: ID!): Boolean!
@@ -693,11 +863,23 @@ type Mutation {
   """Takes effect on the grantee's next request."""
   revokeConsent(id: ID!): Consent!
 
+  """Patients: turn the card off. Returns false if it was already off."""
+  revokeEmergencyCard: Boolean!
+
+  """Patients: set (or change) the reminder times for a medicine."""
+  setReminder(input: SetReminderInput!): MedicineReminder!
+
   """Suspending or deactivating also signs the user out everywhere."""
   setUserStatus(status: SettableAccountStatus!, userId: ID!): User!
 
+  """Patients: stop a reminder."""
+  stopReminder(id: ID!): Boolean!
+
   """Only the doctor who made the diagnosis."""
   updateDiagnosisStatus(id: ID!, notes: String, status: DiagnosisStatus!): Diagnosis!
+
+  """Patients: change what the card shows; the QR stays the same."""
+  updateEmergencyCard(shows: [EmergencyCardField!]!): EmergencyCard!
 
   """A patient updating their own contact details."""
   updateMyProfile(input: ContactDetailsInput!): Demographics!
@@ -859,10 +1041,16 @@ type PharmacyPrescription {
 type Prescription {
   cancelReason: String
   cancelledAt: DateTime
+
+  """Every handover at a pharmacy, oldest first"""
+  dispensations: [Dispensation!]!
   doctorId: ID!
   doctorName: String!
   encounterId: ID
   expiresAt: DateTime!
+
+  """The hospital of the visit it was written in, if any"""
+  hospitalName: String
   id: ID!
   issuedAt: DateTime!
   items: [PrescriptionItem!]!
@@ -918,7 +1106,19 @@ type Query {
   Emergency accesses to review (break_glass:review). Shows the stated reason, never clinical data.
   """
   breakGlassAccesses(paging: Paging, unreviewedOnly: Boolean = true): [BreakGlassAccess!]!
+
+  """
+  Doctors: your appointments. Hospital staff: those at your hospitals. Upcoming (default) lists
+  requests waiting for a reply and what is booked from earlier today on; past lists what has started.
+  """
+  clinicAppointments(past: Boolean = false): [Appointment!]!
   doctors(filter: DoctorFilter): [Doctor!]!
+
+  """
+  Anyone, signed in or not: the emergency card for a scanned QR token, or null when the token is
+  unknown, replaced or turned off. Each scan is audited and the patient is told.
+  """
+  emergencyCard(token: String!): EmergencyCardView
 
   """Exact lookup by National ID. Every search is audited."""
   findPatient(nationalId: String!): PatientLookup!
@@ -948,11 +1148,17 @@ type Query {
   """Who opened or changed my record, newest first (patients)."""
   myAccessLog(paging: Paging): [AccessLogEntry!]!
 
+  """Patients: your appointments, latest first."""
+  myAppointments: [Appointment!]!
+
   """The signed-in patient's consents."""
   myConsents(includeInactive: Boolean = false): [Consent!]!
 
   """Doctors: your own emergency accesses, newest first."""
   myEmergencyAccesses(paging: Paging): [MyEmergencyAccess!]!
+
+  """Patients: your emergency card, or null when it is off."""
+  myEmergencyCard: EmergencyCard
 
   """
   The hospitals you work at (doctors and hospital staff); empty for everyone else.
@@ -968,6 +1174,9 @@ type Query {
 
   """The signed-in patient's own record."""
   myRecord: PatientRecord!
+
+  """Patients: your active medicine reminders."""
+  myReminders: [MedicineReminder!]!
 
   """
   Another person's record (doctors, hospital staff, pharmacists); sections follow consent.
@@ -1066,6 +1275,19 @@ type RegistrationResult {
   userId: ID!
 }
 
+input RequestAppointmentInput {
+  doctorId: ID!
+
+  """
+  One of the doctor's hospitals (from the doctors query), or null for the doctor's own clinic
+  """
+  hospitalId: ID
+  reason: String!
+
+  """At least an hour from now and within 180 days; 30 minutes long"""
+  start: DateTime!
+}
+
 enum Role {
   admin
   doctor
@@ -1084,6 +1306,17 @@ type SafetyFinding {
 
   """drug_allergy, duplicate_in_prescription or duplicate_therapy"""
   type: String!
+}
+
+input SetReminderInput {
+  """A medicine (prescription item) on one of your current prescriptions"""
+  prescriptionItemId: ID!
+
+  """Where you are, such as Africa/Cairo"""
+  timeZone: String!
+
+  """1 to 6 times of day, HH:MM"""
+  times: [String!]!
 }
 
 enum SettableAccountStatus {

@@ -30,6 +30,7 @@ export const PERMISSIONS = [
   'consent:manage_own',
   'emergency_card:manage_own',
   'appointment:book_own',
+  'reminder:manage_own', // in-app medicine reminders
   'access_log:read_own', // "who looked at my record"
   // Clinical operations
   'appointment:manage',
@@ -54,6 +55,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'consent:manage_own',
     'emergency_card:manage_own',
     'appointment:book_own',
+    'reminder:manage_own',
     'access_log:read_own',
     'ai:symptom_check',
   ],

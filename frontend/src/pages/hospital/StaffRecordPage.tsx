@@ -10,6 +10,7 @@ import { useMyHospital } from '../../hospital/useMyHospital';
 import { inOrder } from '../../patient/sections';
 import { VisitDialog } from '../../record/RecordDialogs';
 import { Files, Labs, Visits } from '../../record/RecordSections';
+import { Timeline } from '../../record/Timeline';
 import { usePatientRecord } from '../../record/usePatientRecord';
 import { AccessSummary } from '../../ui/AccessSummary';
 import { Alert } from '../../ui/Alert';
@@ -59,7 +60,9 @@ export function StaffRecordPage() {
   const name = d ? `${d.firstName} ${d.lastName}` : null;
   const consentUntil = access.data!.patientsSharedWithMe.find((p) => p.patientId === patientId)?.expiresAt ?? null;
   const notShared = inOrder(TABS.filter((s) => !has(s))).map((s) => t(`sections.${s}`));
-  const current = tab && TABS.includes(tab as RecordCategory) ? tab : (TABS.find(has) ?? 'encounters');
+  // The history is made of the same parts as the tabs here (visits, lab results, files).
+  const hasHistory = TABS.some(has);
+  const current = tab && (tab === 'history' ? hasHistory : TABS.includes(tab as RecordCategory)) ? tab : hasHistory ? 'history' : 'encounters';
   const saved = (message: string) => setNotice(message);
   const resultsPath = `/hospital/patients/${patientId}/results`;
 
@@ -129,6 +132,9 @@ export function StaffRecordPage() {
           value={current}
           onChange={setTab}
           items={[
+            ...(hasHistory
+              ? [{ id: 'history', label: t('timeline.tab'), panel: <Timeline encounters={rec.encounters} labReports={rec.labReports} documents={rec.documents} notShared={notShared} /> }]
+              : []),
             { id: 'encounters', label: t('sections.encounters'), locked: !has('encounters'), panel: panel('encounters', <Visits rows={rec.encounters ?? []} />) },
             {
               id: 'labs',

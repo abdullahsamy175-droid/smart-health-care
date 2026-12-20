@@ -30,3 +30,22 @@ export function formatDateTime(value: string | Date): string {
 export function formatTime(value: string | Date): string {
   return formatter({ hour: 'numeric', minute: '2-digit' }).format(new Date(value));
 }
+
+/** Weekday, date and time, for appointments ("Mon, 4 Jan 2027, 10:30"). */
+export function formatAppointment(value: string | Date): string {
+  return formatter({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+}
+
+/** The local calendar date and time of day for date and time inputs ("2027-01-04", "10:30"). */
+export function toLocalInputs(value: string | Date): { date: string; time: string } {
+  const d = new Date(value);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
+/** The instant for a local date and time from date and time inputs, or null when either is missing. */
+export function fromLocalInputs(date: string, time: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  const d = new Date(`${date}T${time}`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}

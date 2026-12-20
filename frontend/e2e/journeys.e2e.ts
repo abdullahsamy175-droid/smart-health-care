@@ -183,3 +183,112 @@ test('people only reach their own role’s pages, and return where they were aft
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in/);
 });
+
+/** A date some days from today, as a date input takes it (the browser runs in Cairo time). */
+function dayAhead(days: number) {
+  const d = new Date(Date.now() + days * 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+test('anyone with a patient’s emergency QR code can open it without signing in; the patient sees it and can turn it off', async ({ page, browser }) => {
+  await signIn(page, PEOPLE.sara);
+  await page.getByRole('link', { name: 'Sharing' }).first().click();
+  const loaded = page.waitForResponse((r) => r.request().postDataJSON()?.operationName === 'MyEmergencyCard');
+  await page.getByRole('link', { name: 'Emergency card' }).click();
+  await expect(page.getByRole('img', { name: 'QR code for your emergency card' })).toBeVisible();
+  const token = ((await (await loaded).json()) as { data: { myEmergencyCard: { token: string } } }).data.myEmergencyCard.token;
+  const cardUrl = `${new URL(page.url()).origin}/emergency#${token}`;
+
+  // A paramedic scans it on their own phone: no account, no sign-in.
+  const stranger = await browser.newContext({ timezoneId: 'Africa/Cairo', locale: 'en-GB' });
+  const phone = await stranger.newPage();
+  await phone.goto(cardUrl);
+  await expect(phone.getByRole('heading', { name: 'Emergency medical information' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Sara Ali', level: 2 })).toBeVisible();
+  await expect(phone.getByText('Amoxicillin')).toBeVisible();
+  await expect(phone.getByText('Ali Mahmoud · Father')).toBeVisible();
+
+  // Sara sees that it was opened, and by whom (someone not signed in).
+  await page.goto('/patient/access-log');
+  await expect(page.getByText('Someone who scanned your card').first()).toBeVisible();
+  await expect(page.getByText('Opened your emergency card').first()).toBeVisible();
+  await page.goto('/notifications');
+  await expect(page.getByText('Your emergency card was opened').first()).toBeVisible();
+
+  // She turns it off; the same code no longer opens anything.
+  await page.goto('/patient/emergency-card');
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await page.getByRole('dialog', { name: 'Turn off your emergency card?' }).getByRole('button', { name: 'Turn off' }).click();
+  await expect(page.getByText('Your emergency card is off. The QR code no longer works.')).toBeVisible();
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'This card isn’t valid' })).toBeVisible();
+  await stranger.close();
+});
+
+test('a patient asks for an appointment; the doctor suggests another time; the hospital desk confirms another request', async ({ page }) => {
+  await signIn(page, PEOPLE.sara);
+  await page.getByRole('link', { name: 'Appointments' }).first().click();
+  await page.getByRole('button', { name: 'Ask for an appointment' }).click();
+  const ask = page.getByRole('dialog', { name: 'Ask for an appointment' });
+  await ask.getByRole('searchbox').fill('Tarek');
+  await ask.getByRole('button', { name: /Dr Tarek Saleh/ }).click();
+  await ask.getByLabel(/^Date/).fill(dayAhead(4));
+  await ask.getByLabel(/^Time/).fill('09:00');
+  await ask.getByLabel(/^Reason for the visit/).fill('Thyroid blood test results');
+  await ask.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByText('Your request was sent to Dr Tarek Saleh. You’ll get a notification when they reply.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Upcoming' }).getByRole('article').filter({ hasText: 'Dr Tarek Saleh' })).toContainText('Waiting for a reply');
+  await signOut(page, PEOPLE.sara.name);
+
+  // Dr Tarek can't see her at 9; he offers 11:30 the same day, with a note.
+  await signIn(page, PEOPLE.tarek);
+  await page.getByRole('link', { name: 'Appointments' }).first().click();
+  const request = page.getByRole('region', { name: /^Waiting for a reply/ }).getByRole('article').filter({ hasText: 'Sara Ali' });
+  await expect(request).toContainText('Reason: Thyroid blood test results');
+  await request.getByRole('button', { name: 'Suggest another time' }).click();
+  const move = page.getByRole('dialog', { name: 'Another time for Sara Ali' });
+  await move.getByLabel(/^Time/).fill('11:30');
+  await move.getByLabel(/^Note for the patient/).fill('Mornings are full that day; 11:30 is free.');
+  await move.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByText(/Moved to .+11:30.*\. Sara Ali is told\./)).toBeVisible();
+  await signOut(page, PEOPLE.tarek.name);
+
+  // The Nile Valley desk confirms Sara's earlier request to Dr Karim (from the seed).
+  await signIn(page, PEOPLE.mona);
+  await page.getByRole('link', { name: 'Appointments' }).first().click();
+  const karim = page.getByRole('region', { name: /^Waiting for a reply/ }).getByRole('article').filter({ hasText: 'Sara Ali' });
+  await expect(karim).toContainText('With Dr Karim Fathy');
+  await karim.getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByText(/Confirmed for .+\. Sara Ali is told\./)).toBeVisible();
+  await signOut(page, PEOPLE.mona.name);
+
+  // Sara sees both confirmed, with Dr Tarek's note.
+  await signIn(page, PEOPLE.sara);
+  await page.goto('/patient/appointments');
+  const upcoming = page.getByRole('region', { name: 'Upcoming' });
+  const tarek = upcoming.getByRole('article').filter({ hasText: 'Dr Tarek Saleh' });
+  await expect(tarek).toContainText('Confirmed');
+  await expect(tarek).toContainText('From the clinic: Mornings are full that day; 11:30 is free.');
+  await expect(tarek).toContainText(/You asked for .+9:00/);
+  await expect(upcoming.getByRole('article').filter({ hasText: 'Dr Karim Fathy' })).toContainText('Confirmed');
+  await page.goto('/notifications');
+  await expect(page.getByText('Appointment confirmed').first()).toBeVisible();
+  await expect(page.getByText(/Mornings are full that day/).first()).toBeVisible();
+});
+
+test('a patient sets medicine reminders and stops them', async ({ page }) => {
+  await signIn(page, PEOPLE.sara);
+  await page.getByRole('link', { name: 'Prescriptions' }).first().click();
+  // The seed set reminders for her paracetamol course.
+  await expect(page.getByText('Reminders at 06:00, 14:00, 22:00')).toBeVisible();
+  await page.getByRole('button', { name: 'Stop reminders for Paracetamol' }).click();
+  await expect(page.getByText('Reminders for Paracetamol stopped.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remind me to take Paracetamol' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reminders for Paracetamol' });
+  await expect(dialog.getByLabel('Time 1', { exact: true })).toHaveValue('06:00'); // from "every 8 hours"
+  await dialog.getByRole('button', { name: 'Remove time 1' }).click();
+  await dialog.getByLabel('Time 2', { exact: true }).fill('21:00');
+  await dialog.getByRole('button', { name: 'Save reminders' }).click();
+  await expect(page.getByText('Reminders at 14:00, 21:00')).toBeVisible();
+});

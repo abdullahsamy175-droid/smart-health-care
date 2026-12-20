@@ -126,6 +126,20 @@ describe('demo seed (npm run db:seed)', () => {
     expect((await db.select().from(users).where(eq(users.email, 'dr.hany@demo.test')))[0]!.status).toBe('pending_verification');
     expect(await db.$count(consents, eq(consents.status, 'revoked'))).toBe(1);
 
+    // Phase 4: Sara's emergency card opens without signing in; appointments and a reminder are waiting.
+    const saraToken = await token('sara.ali@demo.test');
+    const card = await api.gql(`{ myEmergencyCard { token shows } myReminders { medicine times } myAppointments { status doctorName } }`, {}, { token: saraToken });
+    expect(card.errors).toBeUndefined();
+    expect(card.data!.myEmergencyCard.shows).toHaveLength(5);
+    expect(card.data!.myReminders).toEqual([{ medicine: 'Paracetamol', times: ['06:00', '14:00', '22:00'] }]);
+    expect(card.data!.myAppointments).toEqual([{ status: 'requested', doctorName: 'Dr Karim Fathy' }]);
+    const scan = await api.gql(`query($t: String!) { emergencyCard(token: $t) { firstName bloodType allergies { name } } }`, { t: card.data!.myEmergencyCard.token });
+    expect(scan.data!.emergencyCard).toEqual({ firstName: 'Sara', bloodType: null, allergies: [{ name: 'Amoxicillin' }, { name: 'House dust mite' }] });
+    const desk = await api.gql(`{ clinicAppointments { patientName status } }`, {}, { token: await token('mona.records@demo.test') });
+    expect(desk.data!.clinicAppointments.map((a: { patientName: string; status: string }) => `${a.patientName}: ${a.status}`).sort()).toEqual(['Mahmoud Ibrahim: confirmed', 'Sara Ali: requested']);
+    const tarek = await api.gql(`{ clinicAppointments { patientName status responseNote } }`, {}, { token: await token('dr.tarek@demo.test') });
+    expect(tarek.data!.clinicAppointments).toEqual([{ patientName: 'Youssef Adel', status: 'confirmed', responseNote: expect.stringContaining('17:30') }]);
+
     // The lab PDF is stored, intact and downloadable by its patient.
     const [f] = await db.select().from(files);
     const res = await fetch(`${api.url.replace(/\/graphql$/, '')}/api/files/${f!.id}`, { headers: { authorization: `Bearer ${await token('youssef.adel@demo.test')}` } });

@@ -55,10 +55,10 @@ app account.
 
 | Patient | Shows |
 |---|---|
-| Sara Ali | Asthma; severe amoxicillin allergy; shares her record with Nile Valley and part of it with Dr Karim; one prescription dispensed, one ready; a blood count and thyroid test ordered by Dr Karim, waiting in the Nile Valley lab's queue |
-| Youssef Adel | Diabetes and hypertension; a lab report with a PDF and flagged results; a prescription partly dispensed (one medicine out of stock) |
+| Sara Ali | Asthma; severe amoxicillin allergy; shares her record with Nile Valley and part of it with Dr Karim; one prescription dispensed, one ready; a blood count and thyroid test ordered by Dr Karim, waiting in the Nile Valley lab's queue. Her emergency card is on and shows everything (blood type unrecorded, so the card leaves it out). She has asked Dr Karim at Nile Valley for an appointment in 3 days at 10:00, waiting for a reply, and has paracetamol reminders at 06:00, 14:00 and 22:00 (Cairo time) |
+| Youssef Adel | Diabetes and hypertension; a lab report with a PDF and flagged results; a prescription partly dispensed (one medicine out of stock). He asked Dr Tarek's private clinic for an appointment in 5 days at 18:00; Dr Tarek confirmed the next day at 17:30 instead, with a note saying why |
 | Mariam Khaled | Bronchitis; a prescription cancelled for a wrong dose and reissued |
-| Mahmoud Ibrahim | Atrial fibrillation on warfarin; ibuprofen allergy. Brought unconscious to Nile Valley, where Dr Nour used emergency access. The admin reviewed it as justified, and Mahmoud sees it in his access log and notifications |
+| Mahmoud Ibrahim | Atrial fibrillation on warfarin; ibuprofen allergy. Brought unconscious to Nile Valley, where Dr Nour used emergency access. The admin reviewed it as justified, and Mahmoud sees it in his access log and notifications. His follow-up with Dr Karim at Nile Valley in 2 days at 11:30 was confirmed by Mona at the desk |
 | Fatma Hassan | Gave Dr Karim access, then revoked it. Dr Karim then used emergency access when she fainted in the cardiology waiting area; it is waiting for the admin's review |
 | Omar Sherif | A new account with an empty record |
 | Hoda Samir | Registered at the Alexandria desk first, then signed up with the same National ID, so her account was linked to that record |
@@ -91,6 +91,8 @@ the pharmacy:
 - partly dispensed
 - with an allergy alert
 - cancelled (refused)
+
+Appointment times are counted from the day of seeding, in Cairo time, so they are always ahead.
 
 ### Seeding again
 

@@ -10,6 +10,7 @@ import { formatDate, formatTime } from '../../lib/format';
 import { inOrder } from '../../patient/sections';
 import { MedicineLines, PrescriptionCode, RX_TONE } from '../../record/prescriptions';
 import { Allergies, Conditions, CriticalFacts, Diagnoses, Files, Labs, Visits } from '../../record/RecordSections';
+import { Timeline } from '../../record/Timeline';
 import { AccessSummary } from '../../ui/AccessSummary';
 import { Alert } from '../../ui/Alert';
 import { Badge } from '../../ui/Badge';
@@ -27,6 +28,8 @@ type Dx = NonNullable<Rec['diagnoses']>[number];
 
 /** The record tabs a doctor can ever see, in reading order (personal details are in the band). */
 const TABS: RecordCategory[] = ['encounters', 'diagnoses', 'prescriptions', 'labs', 'allergies', 'chronic_conditions', 'documents'];
+/** The parts the history (first tab) is made of. */
+const HISTORY: RecordCategory[] = ['encounters', 'diagnoses', 'prescriptions', 'labs', 'documents'];
 /** One patient's record as this doctor may see it now, with the doctor's actions. */
 export function PatientRecordPage() {
   const { patientId = '' } = useParams();
@@ -88,7 +91,8 @@ export function PatientRecordPage() {
   const emergencyUntil = access.data!.patientRecord.emergencyAccessUntil;
   const consentUntil = access.data!.patientsSharedWithMe.find((p) => p.patientId === patientId)?.expiresAt ?? null;
   const notShared = inOrder(TABS.filter((s) => !has(s))).map((s) => t(`sections.${s}`));
-  const current = tab && TABS.includes(tab as RecordCategory) ? tab : (TABS.find(has) ?? 'encounters');
+  const hasHistory = HISTORY.some(has);
+  const current = tab && (tab === 'history' ? hasHistory : TABS.includes(tab as RecordCategory)) ? tab : hasHistory ? 'history' : (TABS.find(has) ?? 'encounters');
   const saved = (message: string) => setNotice(message);
   const list = (items: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(items);
 
@@ -177,6 +181,24 @@ export function PatientRecordPage() {
           value={current}
           onChange={setTab}
           items={[
+            ...(hasHistory
+              ? [
+                  {
+                    id: 'history',
+                    label: t('timeline.tab'),
+                    panel: (
+                      <Timeline
+                        encounters={rec.encounters}
+                        diagnoses={rec.diagnoses}
+                        prescriptions={rec.prescriptions}
+                        labReports={rec.labReports}
+                        documents={rec.documents}
+                        notShared={HISTORY.filter((s) => !has(s)).map((s) => t(`sections.${s}`))}
+                      />
+                    ),
+                  },
+                ]
+              : []),
             { id: 'encounters', label: t('sections.encounters'), locked: !has('encounters'), panel: panel('encounters', <Visits rows={rec.encounters ?? []} />) },
             {
               id: 'diagnoses',

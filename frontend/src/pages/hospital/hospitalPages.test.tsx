@@ -145,11 +145,13 @@ describe('StaffRecordPage', () => {
   it('shows what the hospital may see, with the desk’s actions and the open lab order', async () => {
     const { container } = showAt(`/hospital/patients/${SARA}`, route, [saraAccessMock(), saraRecordMock()]);
     expect(await screen.findByRole('heading', { name: 'Sara Ali' })).toBeInTheDocument();
-    expect(screen.getByText(/^Ali Mahmoud \(Father\)/).textContent).toBe('Ali Mahmoud (Father) · +201001234567');
+    expect(screen.getByText(/^Ali Mahmoud \(Father\)/).textContent).toBe('Ali Mahmoud (Father)');
     for (const name of ['Record a visit', 'Upload a document', 'Edit details']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add lab results' })).toHaveAttribute('href', `/hospital/patients/${SARA}/results`);
     // Only the parts hospital staff can ever see.
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Visits', 'Lab results', 'Files']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['History', 'Visits', 'Lab results', 'Files']);
+    // The history opens first: visits, lab orders and files only, never more than staff may see.
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Complete blood count and thyroid function ordered', 'Follow-up visit', 'Outpatient visit']);
 
     fireEvent.click(screen.getByRole('tab', { name: 'Lab results' }));
     expect(screen.getByRole('link', { name: 'Enter results: Complete blood count and thyroid function' })).toHaveAttribute('href', `/hospital/patients/${SARA}/results?order=lab-sara-cbc`);

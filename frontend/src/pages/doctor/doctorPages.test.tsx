@@ -130,6 +130,8 @@ describe('PatientRecordPage', () => {
     show(`/doctor/patients/${YOUSSEF}`, [accessMock(YOUSSEF, YOUSSEF_SECTIONS), recordMockFor(YOUSSEF, YOUSSEF_SECTIONS, youssefForKarim())]);
     expect(await screen.findByRole('heading', { level: 2, name: 'Youssef Adel' })).toBeInTheDocument();
     expect(screen.getByText(/Not shared: Files/)).toBeInTheDocument();
+    // The history says it is missing what isn't shared.
+    expect(screen.getByText('Not included because they aren’t shared: Files.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Files/ }));
     expect(await screen.findByText('Files not shared with you')).toBeInTheDocument();
   });

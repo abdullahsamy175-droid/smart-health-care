@@ -137,3 +137,30 @@ export const RecordPrescriptionFields = graphql(`
     }
   }
 `);
+
+/*
+ * What only the history (timeline) needs on top of the parts above: where a diagnosis or
+ * prescription was made, and each pharmacy handover. Kept apart so pharmacy screens don't ask for it.
+ */
+export const TimelineDiagnosisFields = graphql(`
+  fragment TimelineDiagnosisFields on Diagnosis {
+    hospitalName
+  }
+`);
+
+export const TimelinePrescriptionFields = graphql(`
+  fragment TimelinePrescriptionFields on Prescription {
+    hospitalName
+    dispensations {
+      id
+      dispensedAt
+      pharmacyName
+      items {
+        prescriptionItemId
+        genericName
+        strength
+        quantity
+      }
+    }
+  }
+`);

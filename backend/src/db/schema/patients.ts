@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { boolean, date, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { createdAt, timestamps, tstz } from './_shared.js';
 import { allergySeverity, bloodType, gender } from './enums.js';
@@ -96,8 +97,9 @@ export const patientChronicConditions = pgTable(
 );
 
 /**
- * Emergency QR card tokens. The QR encodes a random token; only its hash is stored.
- * Scanning shows blood type, allergies, chronic conditions and emergency contact (FR5.1).
+ * Emergency QR cards (FR1.3, FR5.1). The QR holds a token derived from the card's id with
+ * EMERGENCY_SECRET (so the patient can show the same QR again); only the token's hash is stored.
+ * Scanning shows what the patient chose in `shows`. One active card per patient.
  */
 export const emergencyAccessTokens = pgTable(
   'emergency_access_tokens',
@@ -107,6 +109,8 @@ export const emergencyAccessTokens = pgTable(
       .notNull()
       .references(() => patients.id, { onDelete: 'cascade' }),
     tokenHash: text().notNull(),
+    /** What a scan shows: name_age, blood_type, allergies, conditions, emergency_contact. */
+    shows: text().array().notNull().default(sql`'{name_age,blood_type,allergies,conditions,emergency_contact}'::text[]`),
     createdAt: createdAt(),
     lastUsedAt: tstz(),
     revokedAt: tstz(),
@@ -114,5 +118,6 @@ export const emergencyAccessTokens = pgTable(
   (t) => [
     uniqueIndex('emergency_access_tokens_token_hash_uq').on(t.tokenHash),
     index('emergency_access_tokens_patient_idx').on(t.patientId),
+    uniqueIndex('emergency_access_tokens_one_active_uq').on(t.patientId).where(sql`${t.revokedAt} IS NULL`),
   ],
 );

@@ -131,7 +131,7 @@ export function youssefForKarim() {
       { __typename: 'Encounter', id: 'enc-y-karim', type: 'follow_up', occurredAt: daysAgo(14), chiefComplaint: 'Diabetes and blood pressure review', notes: null, doctorName: 'Dr Karim Fathy', hospitalName: 'Nile Valley General Hospital' },
     ],
     diagnoses: [
-      { __typename: 'Diagnosis', id: 'dx-y-t2dm', encounterId: null, description: 'Type 2 diabetes mellitus without complications', icd10Code: 'E11.9', status: 'confirmed', diagnosedAt: daysAgo(200), doctorName: 'Dr Tarek Saleh', notes: null, mine: false },
+      { __typename: 'Diagnosis', id: 'dx-y-t2dm', encounterId: null, description: 'Type 2 diabetes mellitus without complications', icd10Code: 'E11.9', status: 'confirmed', diagnosedAt: daysAgo(200), doctorName: 'Dr Tarek Saleh', notes: null, mine: false, hospitalName: null },
     ],
     prescriptions: [],
     labReports: [],

@@ -125,10 +125,13 @@ Fonts (Noto Sans and Noto Sans Arabic) are bundled with the app; nothing loads f
 
 | Page | Shows |
 |---|---|
-| `/patient` | My record: identity, allergy and condition alerts, contact details (editable), visits, diagnoses, lab results (PDF download), allergies, long-term conditions, files |
+| `/patient` | My record: identity, allergy and condition alerts, a History tab with every event in one list (filter by kind, place and words), contact details (editable), visits, diagnoses, lab results (PDF download), allergies, long-term conditions, files |
 | `/patient/sharing` | Who can see which parts of the record; share with a doctor, hospital or pharmacy, change what they see or until when, stop sharing; past sharing |
-| `/patient/access-log` | Who else opened or added to the record, when, and what allowed it; emergency access is called out |
-| `/patient/prescriptions` | Codes to show at a pharmacy, then past prescriptions with what was collected |
+| `/patient/emergency-card` | Turn on an emergency QR card, choose what it shows, print it, replace or turn it off; a preview of what someone who scans it sees |
+| `/patient/access-log` | Who else opened or added to the record, when, and what allowed it; emergency access and card scans are called out |
+| `/patient/appointments` | Ask a doctor for an appointment (at one of their hospitals or their own clinic); upcoming and past appointments, with the clinic's replies; cancel |
+| `/patient/prescriptions` | Codes to show at a pharmacy, then past prescriptions with what was collected; set daily reminder times for each current medicine |
+| `/emergency#…` | What the emergency QR opens, for anyone and without signing in: only what the patient chose to show |
 | `/notifications` | Every role's notifications; opening the page marks them read. The bell's count is re-checked on each page change, never on a timer, so an idle tab still signs out after 30 minutes |
 
 **Doctor dashboard** (sign in as Dr Karim Fathy or Dr Amal Hassan from the demo list; National IDs
@@ -137,8 +140,9 @@ to search are in [docs/SEED.md](docs/SEED.md)):
 | Page | Shows |
 |---|---|
 | `/doctor` | Find a patient by National ID (also from the top bar); everyone who shares their record with you |
-| `/doctor/patients/:id` | The record you may see: alerts, visits, diagnoses, prescriptions, labs, allergies, conditions, files; record a visit, add a diagnosis |
+| `/doctor/patients/:id` | The record you may see: its history, alerts, visits, diagnoses, prescriptions, labs, allergies, conditions, files; record a visit, add a diagnosis |
 | `/doctor/patients/:id/prescribe` | Write a prescription with allergy and duplicate warnings; the server's safety check can be overridden only with a reason |
+| `/doctor/appointments` | Requests waiting for a reply and booked appointments, at your hospitals and your own clinic: confirm, suggest another time, decline; afterwards mark done or missed |
 | `/doctor/prescriptions` | Prescriptions you wrote, with cancel while not collected |
 | `/doctor/emergency` | Open a record without consent in an emergency, with a reason and a time limit; your past uses and their review |
 
@@ -155,8 +159,9 @@ prescription codes to try):
 | Page | Shows |
 |---|---|
 | `/hospital` | Find a patient by National ID; register someone not yet registered, with their in-person agreement |
+| `/hospital/appointments` | Requests and bookings for the hospital's doctors, with the same replies as a doctor's list |
 | `/hospital/patients` | Patients who share their record with the hospital |
-| `/hospital/patients/:id` | Their visits, lab results and files; record a visit, upload a document, edit contact details |
+| `/hospital/patients/:id` | Their history, visits, lab results and files; record a visit, upload a document, edit contact details |
 | `/hospital/lab` | Tests ordered at the hospital and waiting for results; enter results and attach the lab's report |
 
 **Admin console** (sign in as Hana Mostafa, `admin@demo.test`, from the demo list):

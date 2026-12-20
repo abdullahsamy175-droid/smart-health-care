@@ -7,6 +7,7 @@ import { PageHeader } from '../../app/PageHeader';
 import { PageError, PageLoading } from '../../app/PageStatus';
 import { MyRecordQuery } from '../../patient/documents';
 import { Allergies, Conditions, CriticalFacts, Diagnoses, Fact, Files, Labs, Visits } from '../../record/RecordSections';
+import { Timeline } from '../../record/Timeline';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
 import { IdentityBand } from '../../ui/IdentityBand';
@@ -17,7 +18,7 @@ import { ContactDialog } from './ContactDialog';
 export function MyRecordPage() {
   const { t } = useTranslation();
   const { data, loading, error, refetch } = useQuery(MyRecordQuery);
-  const [tab, setTab] = useState('encounters');
+  const [tab, setTab] = useState('history');
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -99,6 +100,11 @@ export function MyRecordPage() {
           value={tab}
           onChange={setTab}
           items={[
+            {
+              id: 'history',
+              label: t('timeline.tab'),
+              panel: <Timeline encounters={record.encounters} diagnoses={record.diagnoses} prescriptions={record.prescriptions} labReports={record.labReports} documents={record.documents} />,
+            },
             { id: 'encounters', label: t('sections.encounters'), panel: <Visits rows={record.encounters ?? []} /> },
             { id: 'diagnoses', label: t('sections.diagnoses'), panel: <Diagnoses rows={record.diagnoses ?? []} /> },
             { id: 'labs', label: t('sections.labs'), panel: <Labs rows={record.labReports ?? []} /> },

@@ -19,7 +19,7 @@ Conventions: UUID primary keys (`gen_random_uuid()`), `snake_case` columns, `tim
 | Patient | `patients` | Master record. National ID stored **only** as AES-256-GCM ciphertext + HMAC blind index (unique). |
 | | `patient_allergies` | Allergies, optionally linked to a medication for drug–allergy checks. |
 | | `patient_chronic_conditions` | Chronic diseases (shown on the emergency card). |
-| | `emergency_access_tokens` | Hashed QR tokens for the emergency card. |
+| | `emergency_access_tokens` | The emergency card: the QR token's SHA-256 hash, what the card `shows`, when it was last scanned, and `revoked_at`. |
 | | `medications` | Medicine catalogue. |
 | Clinical | `encounters` | Visits with notes; `external_ref` links a hospital's own record number. |
 | | `diagnoses` | Diagnoses (ICD-10 code, status). |
@@ -31,7 +31,8 @@ Conventions: UUID primary keys (`gen_random_uuid()`), `snake_case` columns, `tim
 | | `interaction_checks` | Drug–drug / drug–allergy check saved with the prescription; doctor override reason. |
 | Access control | `consents` | Patient grants a doctor, hospital or pharmacy access to chosen record categories, optionally until a date. |
 | | `break_glass_accesses` | Emergency access without consent: mandatory reason, expiry, admin review. |
-| Engagement | `appointments` | Bookings; end must be after start. |
+| Engagement | `appointments` | Requests and bookings: the time the patient asked for (`requested_start`), the time agreed, the clinic's `response_note`, status and who cancelled. |
+| | `medication_reminders` | A patient's daily reminder times for one medicine on a prescription, in their time zone, from `starts_on` to `ends_on`; `last_sent_for` stops a time being sent twice. |
 | | `notifications` | In-app notifications. |
 | | `symptom_checks` | AI symptom-checker runs (de-identified input, advisory result). |
 | Audit | `audit_logs` | Append-only, SHA-256 hash-chained log of every access and change. |
@@ -44,8 +45,14 @@ Conventions: UUID primary keys (`gen_random_uuid()`), `snake_case` columns, `tim
 - **Prescriptions:** expiry after issue; item quantity > 0; dispensed quantity within 0…quantity.
 - **Break-glass:** reason at least 10 characters; expiry after start.
 - **Appointments:** end after start.
+- **Emergency card:** at most one active (not revoked) card per patient.
+- **Medicine reminders:** 1–6 times; at most one active reminder per prescribed medicine.
 - **Clinical records use `ON DELETE RESTRICT`:** a patient, doctor or encounter with medical history cannot be deleted by accident.
 - `audit_logs` has no foreign keys on purpose: audit rows must outlive the rows they describe and never block other changes.
+
+Migrations are in `backend/drizzle/`. `0004_phase4_card_appointments_reminders.sql` (Phase 4) adds
+`medication_reminders`, the card's `shows`, the appointment columns above and the `reminder`
+notification type; it only adds, so it applies to an existing database with `npm run db:migrate`.
 
 ## Mapping from the earlier MongoDB design
 

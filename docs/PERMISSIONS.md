@@ -15,6 +15,7 @@ Changing any table below means changing the code **and** the expected tables in 
 | `consent:manage_own` – grant / change / revoke access | ✓ | | | | |
 | `emergency_card:manage_own` – QR emergency card | ✓ | | | | |
 | `appointment:book_own` | ✓ | | | | |
+| `reminder:manage_own` – medicine reminders | ✓ | | | | |
 | `access_log:read_own` – who viewed my record | ✓ | | | | |
 | `ai:symptom_check` | ✓ | ✓ | | | |
 | `patient:search` – find by National ID | | ✓ | ✓ | | |
@@ -104,3 +105,17 @@ audit logs and break-glass events.
 - **Admins.** Admins see who opened emergency access and the reason given, never clinical content.
   The admin console shows staff names, contact details and workplaces, and the audit log shows
   who did what with a patient's record id, never the patient's name or anything in the record.
+
+## Decisions taken in Phase 4
+
+- **The emergency card is open to whoever holds it.** No sign-in is needed: a paramedic or a
+  passer-by with a phone must be able to read it. The patient chooses what it shows (by default
+  everything below), and it never shows the National ID or anything else from the record. The
+  QR's token is long and random (256 bits), lives only after the `#` of the link, and is stored
+  as a hash. Every scan is audited and the patient is told; they can replace or turn off the card
+  at any time.
+- **Appointments share nothing from the record.** The clinic sees the patient's name, age and the
+  reason they typed. A doctor sees their own appointments, including private-clinic ones; hospital
+  staff see appointments at their hospital only. Opening the list is audited.
+- **Reminders are the patient's own.** Only the patient sets or sees them, for medicines on their
+  own current prescriptions.

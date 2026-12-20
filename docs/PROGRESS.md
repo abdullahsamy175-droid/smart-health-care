@@ -161,10 +161,52 @@ Decided 2026-12-19: Tailwind CSS with our own components; English first, built s
 - Testing 3.3 left the 3.2 test patient with one changed and one stopped sharing with Dr Karim (nothing active). Sara's notifications were marked read while testing and set back to unread.
 - `npm audit` reports 3 moderate findings in `minimatch` inside the type generator (`@graphql-codegen/cli`). It runs only on the developer's machine and in CI, and is not part of the app sent to browsers. npm's suggested fix downgrades the generator by three major versions, so it is not applied; re-check when the generator updates.
 - The design gallery's English strings (about 2 kB) are in the shared translation file, so they ship with the app even though the gallery page itself does not.
-- Automated accessibility checks cannot judge everything. A screen-reader pass (NVDA, and TalkBack on a phone) is planned for 3.8.
+- Automated accessibility checks cannot judge everything. 3.8 added automated keyboard and reflow checks; a screen-reader pass (NVDA, and TalkBack on a phone) is still to do, before a release.
 
-## Phases 4–8
-- [ ] Clinical features
+**Phase 3 (frontend) is complete.**
+
+## Phase 4 – Clinical workflows
+Already built in Phases 2–3: diagnoses, lab orders and results, e-prescriptions with dispensing,
+search by National ID and notifications. Phase 4 adds what the requirements still ask for.
+
+Decided 2026-12-20:
+- Appointments are requested by the patient and confirmed by the doctor or the hospital desk (no
+  published time slots).
+- The emergency QR card opens for anyone holding it, without signing in (FR5.1). The patient turns
+  it on, chooses what it shows, can revoke it and is told of every scan.
+- Medication reminders are in-app notifications; email and SMS wait for Phase 7's provider.
+
+- [x] 4.1 Unified timeline (FR2.1). Verified 2026-12-20.
+  - A History tab opens first on the patient's own record, a doctor's view and the hospital desk's view: visits, diagnoses, prescriptions, pharmacy collections, lab orders and results, and files as one list, newest first, grouped by month.
+  - Filters: kind of event, hospital or pharmacy, and words (medicine, test, doctor, condition, ICD-10 code). Long histories show 40 events at a time.
+  - It is built from the record sections the reader may already see, so consent applies unchanged; a clinician's history says which parts aren't shared.
+  - API: diagnoses and prescriptions gain `hospitalName`; prescriptions gain `dispensations` (pharmacist's name and note only for their own pharmacy).
+  - Tests: backend 281 pass (93.1% lines, 80.4% branches); frontend 159 component tests pass (event building, filters, the three pages, axe); 16 end-to-end tests pass, including the accessibility sweeps.
+  - Checked in the browser on the dev database as Sara (desktop and 375 px phone) and as Dr Karim on Youssef's record. This added record-view entries to the dev audit log, nothing else.
+  - Found while checking: in the dev database a handover can be stamped about a second before its prescription, because the prescription time comes from the server's clock and the handover's from the database's (Docker's clock runs slightly behind). The history keeps a handover after its prescription and shows the recorded date. Taking both times from one clock is a fix to make before release (Phase 6).
+- [x] 4.2 Emergency QR card (FR1.3, FR5.1). Verified 2026-12-20.
+  - Sharing › Emergency card: the patient turns it on, ticks what it shows (name and age, blood type, allergies, long-term conditions, emergency contact) with a live preview, prints it or saves the QR, replaces it (the old QR stops working) or turns it off. The printed card has no personal details on it, only the QR and what to do.
+  - `/emergency#<token>` opens for anyone without signing in, allergies first. The token sits after the `#`, so it never reaches a server log; only its hash is stored. Every scan is audited and listed in the patient's access log, and the patient is notified (at most once every 10 minutes).
+  - To keep the phone's bottom bar at four items, Shared with, Emergency card and Who viewed are one Sharing section with tabs.
+- [x] 4.3 Appointments. Verified 2026-12-20.
+  - The patient asks a doctor for a time at one of the doctor's hospitals or their own clinic, with a reason (at least an hour ahead, within 180 days, at most 3 waiting at once), and can cancel until it starts.
+  - Doctors (all their appointments) and hospital staff (their hospital's) see requests and bookings: confirm, suggest another time (a note to the patient is required), decline, change the time or cancel, and after the start mark it done or missed. Each side is notified. The clinic sees the patient's name, age and reason only.
+- [x] 4.4 Medication reminders. Verified 2026-12-20.
+  - On Prescriptions, "Remind me" for each medicine on a current prescription: 1–6 daily times, suggested from how often it is taken, in the patient's time zone. In-app notifications until the course ends, the prescription is cancelled or expires, or the patient stops them.
+  - A scheduler in the backend checks every minute and sends each time once; a time missed by more than 30 minutes (server down) is skipped, not sent late.
+- [x] 4.5 End-to-end flows, accessibility and docs. Verified 2026-12-20.
+  - Migration `0004_phase4_card_appointments_reminders.sql` (additive) was applied to the dev database.
+  - Tests: backend 295 pass (93.4% lines, 81.2% branches), including the scheduler and Cairo's summer-time change; frontend 179 component tests pass; 19 end-to-end tests pass, with new journeys for the card (opened by a stranger with no account), appointments across patient, doctor and desk, and reminders, and the accessibility sweep now covering 36 pages and 12 open dialogs at 1280 px and 390 px. Type checks and the production build pass.
+  - Fixed while testing: the demo test fixtures gave Sara's emergency contact a phone number the seed doesn't have; they now match the seed (no number, so no call button).
+  - Checked in the browser on the dev database: as Sara, the card (on, QR, the public page at 375 px), an appointment request and paracetamol reminders; as Mona, the desk's list at desktop and 390 px (no sideways scrolling). This added the Phase 4 demo records to the dev database to match the seed: Sara's card, her request to Dr Karim (23 Dec, 10:00) and her paracetamol reminders through the UI; Youssef's request to Dr Tarek (confirmed for 26 Dec, 17:30, with the seed's note) and Mahmoud's to Dr Karim (22 Dec, 11:30, confirmed by Mona) through the API as those demo users.
+  - Docs: API, PERMISSIONS, AUDIT, DATA_MODEL, SEED, TESTING, README and PRODUCT.
+  - To do before release (Phase 6):
+    - Rate-limit the public `emergencyCard(token)` query. Guessing a token is not practical (256 bits), but repeated calls cost database work.
+    - Take timestamps from one clock (see 4.1).
+    - The shared script is now 822 kB (220 kB compressed), up from 779 kB; splitting it (see Phase 3) is still open.
+    - The reminder scheduler runs inside the API process. With more than one server, each would check, and only one sends a given time, so nothing is sent twice; a separate worker would still be tidier.
+
+## Phases 5–8
 - [ ] AI
 - [ ] Security/testing
 - [ ] Final web app

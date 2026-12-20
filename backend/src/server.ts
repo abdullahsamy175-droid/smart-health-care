@@ -2,6 +2,7 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { closeDatabase, pingDatabase } from './db/client.js';
 import { logger } from './lib/logger.js';
+import { startReminderScheduler } from './services/reminders/service.js';
 
 async function main() {
   const { httpServer, apollo } = await createApp();
@@ -12,12 +13,14 @@ async function main() {
     { database: dbUp ? 'connected' : 'disconnected' },
     `GraphQL API ready at http://localhost:${env.PORT}/graphql`,
   );
+  const stopReminders = startReminderScheduler();
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info({ signal }, 'Shutting down');
+    stopReminders();
     await apollo.stop(); // drains in-flight requests and closes the HTTP server
     await closeDatabase();
     process.exit(0);

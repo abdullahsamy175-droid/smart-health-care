@@ -49,6 +49,7 @@ export const notificationType = pgEnum('notification_type', [
   'prescription',
   'lab_result',
   'appointment',
+  'reminder',
   'consent',
   'security',
   'system',

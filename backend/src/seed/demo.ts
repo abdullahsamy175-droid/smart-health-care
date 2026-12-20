@@ -22,10 +22,14 @@ import type { Role } from '../services/auth/tokens.js';
 import { loadActorProfile } from '../services/authz/policy.js';
 import * as clinical from '../services/clinical/service.js';
 import * as consents from '../services/consents/service.js';
+import * as appointments from '../services/appointments/service.js';
+import * as emergencyCard from '../services/emergencyCard/service.js';
 import { uploadFile } from '../services/files/service.js';
 import * as patientsService from '../services/patients/service.js';
 import * as rx from '../services/prescriptions/service.js';
+import * as reminders from '../services/reminders/service.js';
 import type { Caller } from '../services/shared/caller.js';
+import { addDays, dateIn, zonedInstant } from '../lib/zonedTime.js';
 import { syntheticPdf } from './pdf.js';
 
 /** Every demo account uses this password. Development data only. */
@@ -45,6 +49,9 @@ const daysAgo = (days: number, hour = 10) => {
   t.setUTCHours(hour, 0, 0, 0);
   return t.toISOString();
 };
+
+/** A day ahead at a Cairo wall-clock time, for appointments ("in 3 days at 10:00"). */
+const cairoDaysAhead = (days: number, time: string) => zonedInstant(addDays(dateIn(new Date(), 'Africa/Cairo'), days), time, 'Africa/Cairo').toISOString();
 
 export class SeedRefusedError extends Error {}
 
@@ -270,6 +277,20 @@ async function build(): Promise<DemoSummary> {
   await consents.revokeConsent(fatma.caller, fKarim.id);
   // Then Dr Karim opened her record under emergency access. Not reviewed yet: the admin's queue.
   await consents.invokeBreakGlass(drKarim, { patientId: fatma.id, reason: 'Fainted in the cardiology waiting area; need her current medicines and conditions.', durationMinutes: 30 });
+
+  // ── Phase 4: emergency card, appointments, medicine reminders ────────────
+  // Sara carries an emergency QR card showing everything it can.
+  await emergencyCard.createEmergencyCard(sara.caller, { shows: [...emergencyCard.CARD_FIELDS] });
+  // Sara asked Dr Karim for a follow-up at Nile Valley: waiting for him or the Nile Valley desk.
+  await appointments.requestAppointment(sara.caller, { doctorId: drKarim.actor.doctorId!, hospitalId: nile.id, start: cairoDaysAhead(3, '10:00'), reason: 'Follow-up on palpitations and blood test results' });
+  // Youssef asked Dr Tarek (private clinic); Dr Tarek confirmed another time with a note.
+  const yAppt = await appointments.requestAppointment(youssef.caller, { doctorId: drTarek.actor.doctorId!, start: cairoDaysAhead(5, '18:00'), reason: 'HbA1c and medicine review' });
+  await appointments.confirmAppointment(drTarek, yAppt.id, { start: cairoDaysAhead(6, '17:30'), note: 'The clinic is closed that evening; the next day at 17:30 instead.' });
+  // Mahmoud's check-up with Dr Karim at Nile Valley, confirmed by the desk at the time he asked.
+  const mAppt = await appointments.requestAppointment(mahmoud.caller, { doctorId: drKarim.actor.doctorId!, hospitalId: nile.id, start: cairoDaysAhead(2, '11:30'), reason: 'Heart rhythm check after the fall' });
+  await appointments.confirmAppointment(mona, mAppt.id, {});
+  // Sara set reminders for her paracetamol course.
+  await reminders.setReminder(sara.caller, { prescriptionItemId: saraFever.prescription.items[0]!.id, times: ['06:00', '14:00', '22:00'], timeZone: 'Africa/Cairo' });
 
   // Patients registered at the hospital desk, without an app account.
   const ali = await patientsService.registerPatientAtIntake(mona, {

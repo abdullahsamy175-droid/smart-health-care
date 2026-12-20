@@ -58,11 +58,12 @@ describe('clinical records', () => {
     const encounterId = enc.data!.createEncounter.id;
 
     const dx = await api.gql(
-      `mutation($i: AddDiagnosisInput!) { addDiagnosis(input: $i) { id icd10Code status doctorName encounterId } }`,
+      `mutation($i: AddDiagnosisInput!) { addDiagnosis(input: $i) { id icd10Code status doctorName hospitalName encounterId } }`,
       { i: { patientId: w.p1, encounterId, icd10Code: 'j45.9', description: 'Asthma, unspecified' } },
       doc,
     );
-    expect(dx.data!.addDiagnosis).toMatchObject({ icd10Code: 'J45.9', status: 'provisional', doctorName: 'Dr Amal Hassan', encounterId });
+    // A diagnosis made in a visit carries that visit's hospital, so the history can say where.
+    expect(dx.data!.addDiagnosis).toMatchObject({ icd10Code: 'J45.9', status: 'provisional', doctorName: 'Dr Amal Hassan', hospitalName: 'Nile General', encounterId });
     const confirmed = await api.gql(`mutation($id: ID!) { updateDiagnosisStatus(id: $id, status: confirmed) { status } }`, { id: dx.data!.addDiagnosis.id }, doc);
     expect(confirmed.data!.updateDiagnosisStatus.status).toBe('confirmed');
 
@@ -439,6 +440,19 @@ describe('pharmacy dashboard', () => {
 
     expect(firstErrorCode(await api.gql(REGISTER, {}, { token: w.docB.token }))).toBe('FORBIDDEN');
     expect(firstErrorCode(await api.gql(REGISTER, {}, { token: w.patient1.token }))).toBe('FORBIDDEN');
+
+    // The record's history shows each handover too: which pharmacy and what, but no pharmacist's
+    // name or note, for the patient and for the prescribing doctor alike.
+    const HISTORY = `dispensations { pharmacyName byYourPharmacy dispensedBy notes items { genericName quantity } }`;
+    const expected = [
+      { pharmacyName: 'Sea Breeze Pharmacy', byYourPharmacy: false, dispensedBy: null, notes: null, items: [{ genericName: 'Paracetamol', quantity: 5 }] },
+      { pharmacyName: 'Lotus Pharmacy', byYourPharmacy: false, dispensedBy: null, notes: null, items: [{ genericName: 'Paracetamol', quantity: 10 }] },
+    ];
+    const own = await api.gql(`{ myRecord { prescriptions { hospitalName ${HISTORY} } } }`, {}, { token: w.patient1.token });
+    expect(own.errors).toBeUndefined();
+    expect(own.data!.myRecord.prescriptions).toEqual([{ hospitalName: null, dispensations: expected }]);
+    const byDoctor = await api.gql(`query($p: ID!) { patientRecord(patientId: $p) { prescriptions { ${HISTORY} } } }`, { p: w.p1 }, { token: w.docB.token });
+    expect(byDoctor.data!.patientRecord.prescriptions[0].dispensations).toEqual(expected);
   });
 });
 

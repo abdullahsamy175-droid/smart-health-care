@@ -20,6 +20,7 @@ import {
   users,
 } from '../../db/schema/index.js';
 import { AppError, badInput } from '../../graphql/errors.js';
+import { ageOn } from '../../lib/age.js';
 import { readableCategories, requirePatientAccess } from '../authz/policy.js';
 import { notify } from '../notifications/index.js';
 import { auditRead, effectiveStatus, loadPrescriptions } from '../records/read.js';
@@ -286,12 +287,6 @@ function parseCode(code: string): string {
   return normalized;
 }
 
-const ageOn = (dob: string, now = new Date()) => {
-  const b = new Date(`${dob}T00:00:00Z`);
-  let age = now.getUTCFullYear() - b.getUTCFullYear();
-  if (now.getUTCMonth() < b.getUTCMonth() || (now.getUTCMonth() === b.getUTCMonth() && now.getUTCDate() < b.getUTCDate())) age--;
-  return age;
-};
 
 type DispensedLine = { prescriptionItemId: string; quantity: number };
 type ItemName = { genericName: string; strength: string | null };

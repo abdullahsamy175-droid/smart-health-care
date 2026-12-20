@@ -15,6 +15,7 @@ const EXPECTED: Record<Role, string[]> = {
     'consent:manage_own',
     'emergency_card:manage_own',
     'record:read_own',
+    'reminder:manage_own',
   ],
   doctor: [
     'ai:interaction_check',

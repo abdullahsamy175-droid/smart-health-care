@@ -17,6 +17,8 @@ import {
   patientAllergies,
   patientChronicConditions,
   patients,
+  pharmacies,
+  prescriptionDispensations,
   prescriptionItems,
   prescriptions,
   users,
@@ -136,10 +138,14 @@ const diagnosisQuery = () =>
       notes: diagnoses.notes,
       doctorId: diagnoses.doctorId,
       doctorName: users.fullName,
+      // The hospital of the visit it was made in, if any.
+      hospitalName: hospitals.name,
     })
     .from(diagnoses)
     .innerJoin(doctors, eq(doctors.id, diagnoses.doctorId))
-    .innerJoin(users, eq(users.id, doctors.userId));
+    .innerJoin(users, eq(users.id, doctors.userId))
+    .leftJoin(encounters, eq(encounters.id, diagnoses.encounterId))
+    .leftJoin(hospitals, eq(hospitals.id, encounters.hospitalId));
 
 export function loadDiagnoses(patientId: string, page: Paging) {
   return diagnosisQuery()
@@ -269,10 +275,12 @@ const prescriptionFilter = (where: PrescriptionWhere) =>
 export async function loadPrescriptions(where: PrescriptionWhere, page: Paging = { limit: 50, offset: 0 }) {
   if ('patientIds' in where && where.patientIds.length === 0) return [];
   const rows = await db
-    .select(prescriptionColumns)
+    .select({ ...prescriptionColumns, hospitalName: hospitals.name })
     .from(prescriptions)
     .innerJoin(doctors, eq(doctors.id, prescriptions.doctorId))
     .innerJoin(users, eq(users.id, doctors.userId))
+    .leftJoin(encounters, eq(encounters.id, prescriptions.encounterId))
+    .leftJoin(hospitals, eq(hospitals.id, encounters.hospitalId))
     .where(prescriptionFilter(where))
     .orderBy(desc(prescriptions.issuedAt))
     .limit(page.limit)
@@ -299,11 +307,44 @@ export async function loadPrescriptions(where: PrescriptionWhere, page: Paging =
     .innerJoin(medications, eq(medications.id, prescriptionItems.medicationId))
     .where(inArray(prescriptionItems.prescriptionId, rows.map((r) => r.id)))
     .orderBy(asc(prescriptionItems.createdAt));
-  return rows.map((r) => ({
-    ...r,
-    status: effectiveStatus(r),
-    items: items.filter((i) => i.prescriptionId === r.id),
-  }));
+  const handovers = await db
+    .select({
+      id: prescriptionDispensations.id,
+      prescriptionId: prescriptionDispensations.prescriptionId,
+      pharmacyId: prescriptionDispensations.pharmacyId,
+      pharmacyName: pharmacies.name,
+      dispensedBy: users.fullName,
+      dispensedAt: prescriptionDispensations.dispensedAt,
+      items: prescriptionDispensations.items,
+      notes: prescriptionDispensations.notes,
+    })
+    .from(prescriptionDispensations)
+    .innerJoin(pharmacies, eq(pharmacies.id, prescriptionDispensations.pharmacyId))
+    .innerJoin(users, eq(users.id, prescriptionDispensations.dispensedBy))
+    .where(inArray(prescriptionDispensations.prescriptionId, rows.map((r) => r.id)))
+    .orderBy(asc(prescriptionDispensations.dispensedAt));
+  return rows.map((r) => {
+    const own = items.filter((i) => i.prescriptionId === r.id);
+    const names = new Map(own.map((i) => [i.id, i]));
+    return {
+      ...r,
+      status: effectiveStatus(r),
+      items: own,
+      // Every handover, with the medicine names. Who handed it over and their notes are shown
+      // to that pharmacy only (see the Prescription.dispensations resolver).
+      handovers: handovers
+        .filter((h) => h.prescriptionId === r.id)
+        .map((h) => ({
+          ...h,
+          items: (h.items as Array<{ prescriptionItemId: string; quantity: number }>).map((l) => ({
+            prescriptionItemId: l.prescriptionItemId,
+            quantity: l.quantity,
+            genericName: names.get(l.prescriptionItemId)?.genericName ?? '',
+            strength: names.get(l.prescriptionItemId)?.strength ?? null,
+          })),
+        })),
+    };
+  });
 }
 
 export function loadDocuments(patientId: string, page: Paging) {

@@ -22,6 +22,8 @@ export const routes: RouteObject[] = [
     element: <AuthRoot />,
     children: [
       { path: '/', element: <RootRedirect /> },
+      // An emergency card's QR code: open to anyone, signed in or not.
+      { path: '/emergency', ...page(() => import('./pages/EmergencyCardViewPage'), 'EmergencyCardViewPage') },
       {
         element: <PublicOnly />,
         children: [
@@ -47,6 +49,8 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, ...page(() => import('./pages/patient/MyRecordPage'), 'MyRecordPage') },
                   { path: 'sharing', ...page(() => import('./pages/patient/SharingPage'), 'SharingPage') },
+                  { path: 'emergency-card', ...page(() => import('./pages/patient/EmergencyCardPage'), 'EmergencyCardPage') },
+                  { path: 'appointments', ...page(() => import('./pages/patient/AppointmentsPage'), 'AppointmentsPage') },
                   { path: 'access-log', ...page(() => import('./pages/patient/AccessLogPage'), 'AccessLogPage') },
                   { path: 'prescriptions', ...page(() => import('./pages/patient/PrescriptionsPage'), 'PrescriptionsPage') },
                   { path: '*', element: <NotFoundPage embedded /> },
@@ -63,6 +67,7 @@ export const routes: RouteObject[] = [
                   { index: true, ...page(() => import('./pages/doctor/PatientsPage'), 'PatientsPage') },
                   { path: 'patients/:patientId', ...page(() => import('./pages/doctor/PatientRecordPage'), 'PatientRecordPage') },
                   { path: 'patients/:patientId/prescribe', ...page(() => import('./pages/doctor/PrescribePage'), 'PrescribePage') },
+                  { path: 'appointments', ...page(() => import('./pages/clinic/ClinicAppointmentsPage'), 'ClinicAppointmentsPage') },
                   { path: 'prescriptions', ...page(() => import('./pages/doctor/IssuedPrescriptionsPage'), 'IssuedPrescriptionsPage') },
                   { path: 'emergency', ...page(() => import('./pages/doctor/EmergencyPage'), 'EmergencyPage') },
                   { path: '*', element: <NotFoundPage embedded /> },
@@ -90,6 +95,7 @@ export const routes: RouteObject[] = [
                 ),
                 children: [
                   { index: true, ...page(() => import('./pages/hospital/IntakePage'), 'IntakePage') },
+                  { path: 'appointments', ...page(() => import('./pages/clinic/ClinicAppointmentsPage'), 'ClinicAppointmentsPage') },
                   { path: 'patients', ...page(() => import('./pages/hospital/PatientsPage'), 'HospitalPatientsPage') },
                   { path: 'patients/:patientId', ...page(() => import('./pages/hospital/StaffRecordPage'), 'StaffRecordPage') },
                   { path: 'patients/:patientId/results', ...page(() => import('./pages/hospital/LabResultsPage'), 'LabResultsPage') },

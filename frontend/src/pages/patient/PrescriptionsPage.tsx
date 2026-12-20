@@ -1,23 +1,56 @@
-import { useQuery } from '@apollo/client/react';
-import { Check, Copy } from 'lucide-react';
+import { useMutation, useQuery } from '@apollo/client/react';
+import { BellRing, Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '../../app/PageHeader';
 import { PageError, PageLoading } from '../../app/PageStatus';
-import type { MyRecordQuery as MyRecordResult } from '../../gql/graphql';
+import type { MyRecordQuery as MyRecordResult, ReminderFieldsFragment } from '../../gql/graphql';
+import { readError } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
 import { MyRecordQuery } from '../../patient/documents';
+import { MyRemindersQuery, StopReminderMutation } from '../../patient/reminders';
+import { Alert } from '../../ui/Alert';
 import { Badge, type BadgeTone } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { ReminderDialog, type ReminderTarget } from './ReminderDialog';
 
 type Rx = NonNullable<MyRecordResult['myRecord']['prescriptions']>[number];
 const STATUS_TONE: Record<string, BadgeTone> = { issued: 'id', partially_dispensed: 'warning', dispensed: 'success', cancelled: 'neutral', expired: 'neutral' };
 const isCurrent = (rx: Rx) => rx.status === 'issued' || rx.status === 'partially_dispensed';
+/** Reminders can be set while a prescription is valid, collected or not (not once cancelled). */
+const canRemind = (rx: Rx) => ['issued', 'partially_dispensed', 'dispensed'].includes(rx.status) && Date.parse(rx.expiresAt) > Date.now();
+
+interface ReminderActions {
+  byItem: Map<string, ReminderFieldsFragment>;
+  onSet: (target: ReminderTarget) => void;
+  onStop: (reminder: ReminderFieldsFragment) => void;
+  stopping: string | null;
+}
 
 /** The patient's prescriptions: codes to show at a pharmacy first, then the history. */
 export function PrescriptionsPage() {
   const { t } = useTranslation();
   const { data, loading, error, refetch } = useQuery(MyRecordQuery);
+  const reminders = useQuery(MyRemindersQuery, { fetchPolicy: 'cache-and-network' });
+  const [stopReminder] = useMutation(StopReminderMutation, { refetchQueries: [{ query: MyRemindersQuery }], awaitRefetchQueries: true });
+  const [target, setTarget] = useState<ReminderTarget | null>(null);
+  const [stopping, setStopping] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: 'success' | 'critical'; text: string } | null>(null);
+  const byItem = new Map((reminders.data?.myReminders ?? []).map((r) => [r.prescriptionItemId, r]));
+  const onStop = async (r: ReminderFieldsFragment) => {
+    setMessage(null);
+    setStopping(r.id);
+    try {
+      await stopReminder({ variables: { id: r.id } });
+      setMessage({ tone: 'success', text: t('reminders.stopped', { medicine: r.medicine }) });
+    } catch (e) {
+      const info = readError(e);
+      setMessage({ tone: 'critical', text: info.code === 'NETWORK' ? t('auth.errors.network') : info.message });
+    } finally {
+      setStopping(null);
+    }
+  };
+  const actions: ReminderActions = { byItem, onSet: setTarget, onStop: (r) => void onStop(r), stopping };
   const all = [...(data?.myRecord.prescriptions ?? [])].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
   const current = all.filter(isCurrent);
   const past = all.filter((rx) => !isCurrent(rx));
@@ -25,6 +58,7 @@ export function PrescriptionsPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={t('rx.title')} description={t('rx.intro')} />
+      {message && <Alert tone={message.tone} title={message.text} announce />}
       {loading && !data ? (
         <PageLoading />
       ) : error && !data ? (
@@ -35,21 +69,22 @@ export function PrescriptionsPage() {
             <h2 id="rx-current" className="text-lg font-semibold">
               {t('rx.current')}
             </h2>
-            {current.length === 0 ? <p className="text-ink-muted">{t('rx.noneCurrent')}</p> : current.map((rx) => <PrescriptionCard key={rx.id} rx={rx} />)}
+            {current.length === 0 ? <p className="text-ink-muted">{t('rx.noneCurrent')}</p> : current.map((rx) => <PrescriptionCard key={rx.id} rx={rx} reminders={actions} />)}
           </section>
           <section aria-labelledby="rx-past" className="flex flex-col gap-3">
             <h2 id="rx-past" className="text-lg font-semibold">
               {t('rx.past')}
             </h2>
-            {past.length === 0 ? <p className="text-ink-muted">{t('rx.nonePast')}</p> : past.map((rx) => <PrescriptionCard key={rx.id} rx={rx} />)}
+            {past.length === 0 ? <p className="text-ink-muted">{t('rx.nonePast')}</p> : past.map((rx) => <PrescriptionCard key={rx.id} rx={rx} reminders={actions} />)}
           </section>
         </>
       )}
+      <ReminderDialog target={target} onClose={() => setTarget(null)} onSaved={(text) => setMessage({ tone: 'success', text })} />
     </div>
   );
 }
 
-function PrescriptionCard({ rx }: { rx: Rx }) {
+function PrescriptionCard({ rx, reminders }: { rx: Rx; reminders: ReminderActions }) {
   const { t } = useTranslation();
   const current = isCurrent(rx);
   const headingId = `rx-${rx.id}`;
@@ -86,6 +121,7 @@ function PrescriptionCard({ rx }: { rx: Rx }) {
             <p className="mt-0.5 text-sm text-ink-muted">
               {rx.status === 'issued' ? t('rx.quantity', { count: item.quantity }) : t('rx.collected', { done: item.dispensedQuantity, total: item.quantity })}
             </p>
+            <ReminderRow rx={rx} item={item} actions={reminders} />
           </li>
         ))}
       </ul>
@@ -125,5 +161,36 @@ function CodeBlock({ code, expiresAt }: { code: string; expiresAt: string }) {
         <span aria-live="polite">{copied ? t('common.copied') : t('common.copy')}</span>
       </Button>
     </div>
+  );
+}
+
+/** A medicine's reminder: the times set (change, stop), or a button to set them. */
+function ReminderRow({ rx, item, actions }: { rx: Rx; item: Rx['items'][number]; actions: ReminderActions }) {
+  const { t } = useTranslation();
+  const reminder = actions.byItem.get(item.id);
+  const target: ReminderTarget = { itemId: item.id, medicine: item.genericName, dosage: item.dosage, frequency: item.frequency, times: reminder?.times };
+  if (reminder)
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-id-50 px-3 py-2">
+        <BellRing aria-hidden className="size-4 text-id-700" />
+        <p className="text-[0.9375rem] text-ink">
+          {t('reminders.on', { times: reminder.times.join(', ') })}
+          {reminder.endsOn && <span className="text-ink-muted"> · {t('reminders.until', { date: formatDate(reminder.endsOn) })}</span>}
+        </p>
+        <span className="flex gap-1 ms-auto">
+          <Button size="sm" variant="ghost" aria-label={t('reminders.changeAbout', { medicine: item.genericName })} onClick={() => actions.onSet(target)}>
+            {t('reminders.change')}
+          </Button>
+          <Button size="sm" variant="ghost" loading={actions.stopping === reminder.id} aria-label={t('reminders.stopAbout', { medicine: item.genericName })} onClick={() => actions.onStop(reminder)}>
+            {t('reminders.stop')}
+          </Button>
+        </span>
+      </div>
+    );
+  if (!canRemind(rx)) return null;
+  return (
+    <Button size="sm" variant="secondary" icon={BellRing} className="mt-2" aria-label={t('reminders.remindAbout', { medicine: item.genericName })} onClick={() => actions.onSet(target)}>
+      {t('reminders.remind')}
+    </Button>
   );
 }

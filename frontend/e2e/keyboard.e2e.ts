@@ -68,10 +68,10 @@ test('a dialog keeps focus inside, closes on Escape and returns focus to its but
 
 test('pages reflow to 320 pixels without scrolling sideways', async ({ page }) => {
   const pages: Array<[typeof PEOPLE[keyof typeof PEOPLE], string[]]> = [
-    [PEOPLE.sara, ['/patient', '/patient/sharing', '/patient/access-log', '/patient/prescriptions', '/notifications']],
-    [PEOPLE.karim, ['/doctor', '/doctor/prescriptions', '/doctor/emergency']],
+    [PEOPLE.sara, ['/patient', '/patient/appointments', '/patient/sharing', '/patient/emergency-card', '/patient/access-log', '/patient/prescriptions', '/notifications']],
+    [PEOPLE.karim, ['/doctor', '/doctor/appointments', '/doctor/prescriptions', '/doctor/emergency']],
     [PEOPLE.omar, ['/pharmacy', '/pharmacy/history']],
-    [PEOPLE.mona, ['/hospital', '/hospital/patients', '/hospital/lab']],
+    [PEOPLE.mona, ['/hospital', '/hospital/appointments', '/hospital/patients', '/hospital/lab']],
     [PEOPLE.admin, ['/admin', '/admin/invite', '/admin/facilities', '/admin/audit', '/admin/emergency']],
   ];
   const overflowing: string[] = [];

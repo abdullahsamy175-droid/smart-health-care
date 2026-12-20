@@ -5,6 +5,13 @@ import { notFound, paging as pagingSchema, parseInput, uuid } from '../../servic
 import { caller, type GraphQLContext } from '../context.js';
 import { AppError } from '../errors.js';
 
+/** A pharmacy handover as loaded with a prescription, before it is shown to the caller. */
+interface Handover {
+  pharmacyId: string;
+  dispensedBy: string;
+  notes: string | null;
+}
+
 export const recordsTypeDefs = /* GraphQL */ `
   type EmergencyContact {
     name: String!
@@ -59,6 +66,8 @@ export const recordsTypeDefs = /* GraphQL */ `
     notes: String
     doctorId: ID!
     doctorName: String!
+    "The hospital of the visit it was made in, if any"
+    hospitalName: String
     "True when the signed-in doctor made this diagnosis (only they can change its status)"
     mine: Boolean!
   }
@@ -147,6 +156,10 @@ export const recordsTypeDefs = /* GraphQL */ `
     items: [PrescriptionItem!]!
     "True when the signed-in doctor wrote this prescription (only they can cancel it)"
     mine: Boolean!
+    "The hospital of the visit it was written in, if any"
+    hospitalName: String
+    "Every handover at a pharmacy, oldest first"
+    dispensations: [Dispensation!]!
   }
 
   type FileInfo {
@@ -333,6 +346,14 @@ export const recordsResolvers = {
   },
   Prescription: {
     mine: async (root: { doctorId: string }, _: unknown, ctx: Ctx) => (await ctx.actor()).doctorId === root.doctorId,
+    dispensations: async (root: { handovers?: Handover[] }, _: unknown, ctx: Ctx) => {
+      const { pharmacyId } = await ctx.actor();
+      return (root.handovers ?? []).map((h) => {
+        const ours = pharmacyId !== null && h.pharmacyId === pharmacyId;
+        // Another pharmacy's staff and notes are not shown; the pharmacy and what it gave are.
+        return { ...h, byYourPharmacy: ours, dispensedBy: ours ? h.dispensedBy : null, notes: ours ? h.notes : null };
+      });
+    },
   },
   FileInfo: {
     downloadUrl: (f: { id: string }) => `/api/files/${f.id}`,

@@ -29,6 +29,13 @@
       "when": 1797754705317,
       "tag": "0003_consent_changed",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797772713156,
+      "tag": "0004_phase4_card_appointments_reminders",
+      "breakpoints": true
     }
   ]
 }

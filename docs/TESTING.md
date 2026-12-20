@@ -20,7 +20,7 @@ test files go to a temporary folder, which is emptied on every run.
 
 ## What is covered
 
-281 tests, verified 2026-12-20. Coverage: 93.0% of lines, 80.7% of branches, 96.2% of functions.
+295 tests, verified 2026-12-20. Coverage: 93.4% of lines, 81.2% of branches, 96.0% of functions.
 
 | Area | Tests check |
 |---|---|
@@ -32,6 +32,7 @@ test files go to a temporary folder, which is emptied on every run.
 | Clinical | Visits, diagnoses, allergies, conditions, lab orders and results; who may write what |
 | Prescriptions | Allergy and duplicate checks, audited override, pharmacy code lookup, partial dispensing, refusal of cancelled, expired and tampered prescriptions |
 | Files | Upload and download over real HTTP, consent per category, fake file types, size limit, files altered on disk, no orphan files |
+| Emergency card, appointments, reminders | The public card shows only what the patient chose, is audited and notifies the patient at most every 10 minutes; replaced and revoked cards stop working; bad tokens. Appointment requests and their limits, the clinic's confirm, move (note required), decline and outcome, and who sees which. Reminder times and validation, refusal for a cancelled prescription, the scheduler sending each time once, skipping stale times and ending with the course; time-zone maths across Cairo's summer time |
 | Administration | Staff invitations, suspension and reactivation, hospital membership changing a doctor's access immediately, user and audit search |
 | Commands | `admin:create`, `audit:verify` and `db:seed`, run as real processes, with their exit codes |
 | Demo seed | Builds the whole demo world through the services, every account signs in, the audit chain verifies |
@@ -46,7 +47,7 @@ test files go to a temporary folder, which is emptied on every run.
 
 ```powershell
 cd frontend
-npm run e2e          # about 2½ minutes; needs the Postgres container running
+npm run e2e          # about 3 minutes; needs the Postgres container running
 npm run e2e:report   # the last run's report, with a trace of any failure
 ```
 
@@ -58,12 +59,12 @@ never the ones in `backend/.env`. Codes that would be emailed are written to a f
 (in the system temp folder, `smart-healthcare-e2e`). Locally the tests use the installed Microsoft
 Edge, so nothing is downloaded. CI installs Playwright's Chromium.
 
-16 tests in `frontend/e2e/`, verified 2026-12-20:
+19 tests in `frontend/e2e/`, verified 2026-12-20:
 
 | File | Checks |
 |---|---|
-| `journeys.e2e.ts` | Across roles: a patient shares with a doctor, who prescribes; the pharmacist dispenses from the code and the patient is told. A doctor uses emergency access; the patient sees it in their access log and an admin reviews it. The hospital registers a new patient and records a visit; the patient signs up with the same National ID, confirms the emailed code and finds the visit. An admin invites a pharmacist, who activates the account and dispenses. Pages of another role redirect home; after signing in, people return to the page they asked for; a wrong password is refused |
-| `a11y.e2e.ts` | axe-core, WCAG 2.0 and 2.1 A and AA rules including colour contrast, on every page of every role at 1280 px and 390 px, signed in against the seed: 26 pages and 5 open dialogs |
+| `journeys.e2e.ts` | Across roles: a patient shares with a doctor, who prescribes; the pharmacist dispenses from the code and the patient is told. A doctor uses emergency access; the patient sees it in their access log and an admin reviews it. The hospital registers a new patient and records a visit; the patient signs up with the same National ID, confirms the emailed code and finds the visit. An admin invites a pharmacist, who activates the account and dispenses. A stranger with no account opens a patient's emergency QR link; the patient sees the scan and turns the card off, and the link stops working. A patient asks for an appointment; the doctor suggests another time and the hospital desk confirms another request; the patient sees both. A patient sets medicine reminders, changes them and stops them. Pages of another role redirect home; after signing in, people return to the page they asked for; a wrong password is refused |
+| `a11y.e2e.ts` | axe-core, WCAG 2.0 and 2.1 A and AA rules including colour contrast, on every page of every role at 1280 px and 390 px, signed in against the seed: 36 pages and 12 open dialogs, including the public emergency card |
 | `keyboard.e2e.ts` | Signing in with the keyboard alone; the skip link; a visible focus outline on each stop; a dialog keeps focus, closes on Escape and returns focus to its button; every signed-in page reflows to 320 px without scrolling sideways |
 | `smoke.e2e.ts` | Each role signs in to its own home and out again |
 

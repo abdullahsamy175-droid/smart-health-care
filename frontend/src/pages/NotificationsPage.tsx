@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { Bell, FlaskConical, Pill, Share2, ShieldAlert, type LucideIcon } from 'lucide-react';
+import { Bell, BellRing, CalendarClock, FlaskConical, Pill, Share2, ShieldAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -14,12 +14,16 @@ import { Badge } from '../ui/Badge';
 import { cx } from '../ui/cx';
 
 type Notification = NotificationsResult['myNotifications'][number];
-const ICON: Record<string, LucideIcon> = { prescription: Pill, lab_result: FlaskConical, consent: Share2, security: ShieldAlert };
+const ICON: Record<string, LucideIcon> = { prescription: Pill, lab_result: FlaskConical, consent: Share2, security: ShieldAlert, appointment: CalendarClock, reminder: BellRing };
+const APPOINTMENTS: Partial<Record<Role, string>> = { patient: '/patient/appointments', doctor: '/doctor/appointments', hospital_staff: '/hospital/appointments' };
 
 /** Where a notification leads, for the signed-in role (only to pages that exist for them). */
 function linkFor(n: Notification, role: Role): string | undefined {
+  if (n.type === 'appointment') return APPOINTMENTS[role];
   if (role !== 'patient') return undefined;
   switch (n.type) {
+    case 'reminder':
+      return '/patient/prescriptions';
     case 'prescription':
       return '/patient/prescriptions';
     case 'lab_result':

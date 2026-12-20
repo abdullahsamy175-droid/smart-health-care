@@ -1,7 +1,7 @@
 import { Bell, ChevronDown, IdCard, LogOut, Search, UserRound, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation, type NavLinkProps } from 'react-router';
 import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
 import { NAVIGATION, type Role } from './navigation';
@@ -44,7 +44,7 @@ export function AppShell({ user, onSignOut, search, unreadCount = 0, children }:
         {t('shell.skipToContent')}
       </a>
 
-      <header data-on-bar className="sticky top-0 z-30 bg-id-900 text-on-bar">
+      <header data-on-bar className="sticky top-0 z-30 print:hidden bg-id-900 text-on-bar">
         <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-6 px-4 md:px-6 lg:px-8">
           <Link to={items[0]!.to} className="flex shrink-0 items-center gap-2 rounded-sm font-semibold tracking-[-0.01em]">
             <IdCard aria-hidden className="size-5 text-on-bar-muted" />
@@ -53,11 +53,12 @@ export function AppShell({ user, onSignOut, search, unreadCount = 0, children }:
 
           <nav aria-label={t('shell.mainNavigation')} className="hidden h-full lg:block">
             <ul className="flex h-full items-stretch gap-1">
-              {items.map(({ to, label, icon: Icon, end }) => (
+              {items.map(({ to, label, icon: Icon, end, also }) => (
                 <li key={to} className="flex">
-                  <NavLink
+                  <ShellLink
                     to={to}
                     end={end}
+                    also={also}
                     className={({ isActive }) =>
                       cx(
                         'relative flex items-center gap-2 whitespace-nowrap px-3 text-[0.9375rem] transition-colors',
@@ -67,7 +68,7 @@ export function AppShell({ user, onSignOut, search, unreadCount = 0, children }:
                   >
                     <Icon aria-hidden className="size-4" />
                     {t(label)}
-                  </NavLink>
+                  </ShellLink>
                 </li>
               ))}
             </ul>
@@ -129,13 +130,14 @@ export function AppShell({ user, onSignOut, search, unreadCount = 0, children }:
         {children}
       </main>
 
-      <nav aria-label={t('shell.mainNavigation')} className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label={t('shell.mainNavigation')} className="fixed inset-x-0 bottom-0 z-30 print:hidden border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="mx-auto flex max-w-xl">
-          {items.map(({ to, label, icon: Icon, end }) => (
+          {items.map(({ to, label, icon: Icon, end, also }) => (
             <li key={to} className="min-w-0 flex-1">
-              <NavLink
+              <ShellLink
                 to={to}
                 end={end}
+                also={also}
                 className={({ isActive }) =>
                   cx(
                     'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-[0.75rem] leading-tight',
@@ -145,12 +147,32 @@ export function AppShell({ user, onSignOut, search, unreadCount = 0, children }:
               >
                 <Icon aria-hidden className="size-5" />
                 {t(label)}
-              </NavLink>
+              </ShellLink>
             </li>
           ))}
         </ul>
       </nav>
     </div>
+  );
+}
+
+/**
+ * A section's link. On one of the section's other pages (`also`) it is marked as the current
+ * section (aria-current="true"), not as the current page.
+ */
+function ShellLink({ to, end, also, className, children }: { to: string; end?: boolean; also?: string[]; className: (s: { isActive: boolean }) => string; children: ReactNode }) {
+  const { pathname } = useLocation();
+  const inSection = also?.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  if (inSection)
+    return (
+      <Link to={to} aria-current="true" className={className({ isActive: true })}>
+        {children}
+      </Link>
+    );
+  return (
+    <NavLink to={to} end={end} className={className as NavLinkProps['className']}>
+      {children}
+    </NavLink>
   );
 }
 

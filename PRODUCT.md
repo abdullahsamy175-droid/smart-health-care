@@ -60,8 +60,11 @@ Emergency access exists but is always visible to the patient and reviewed by an 
 - Language: English now; every string goes through translation so Arabic (right-to-left) can be
   added without rewriting screens. Layout must use direction-neutral properties.
 - National IDs are shown masked except where the role needs them in full.
-- Planned later, not built: appointments, emergency QR card, AI features (symptom checker,
-  drug-interaction checks, Egyptian-Arabic voice assistant).
+- Built in Phase 4: a unified history of each record, an emergency QR card that opens without
+  signing in, appointments asked for by the patient and confirmed by the clinic, and in-app medicine
+  reminders.
+- Planned later, not built: AI features (symptom checker, drug-interaction checks, Egyptian-Arabic
+  voice assistant); email and SMS delivery of reminders and appointment updates.
 
 ## Brand Commitments
 
@@ -71,7 +74,8 @@ can be updated to match the app.
 ## Evidence on Hand
 
 - Synthetic demo world from `npm run db:seed` (`docs/SEED.md`): 18 accounts across all roles, 9
-  patients, 8 prescriptions, consents, a revoked consent, an emergency access, a lab PDF.
+  patients, 8 prescriptions, consents, a revoked consent, an emergency access, a lab PDF, an
+  emergency card, three appointments and a medicine reminder.
 - No real patients, testimonials, partner hospitals or statistics exist. Never invent them; all
   people and National IDs shown must be synthetic.
 

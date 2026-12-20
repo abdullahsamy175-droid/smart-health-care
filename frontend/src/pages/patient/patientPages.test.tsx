@@ -10,7 +10,7 @@ import { startSession } from '../../auth/session';
 import { MarkNotificationsReadMutation, MyNotificationsQuery, UnreadNotificationsQuery } from '../../notifications/documents';
 import { ChangeConsentMutation, DirectoryQuery, GrantConsentMutation, RevokeConsentMutation } from '../../patient/documents';
 import { authPayload, resetSession } from '../../test/auth';
-import { accessLogMock, breakGlassEntry, consentsMock, recordMock, saraAccessLog, saraConsents, SARA_KARIM_CONSENT } from '../../test/patient';
+import { accessLogMock, breakGlassEntry, entry, consentsMock, recordMock, remindersMock, saraAccessLog, saraConsents, SARA_KARIM_CONSENT } from '../../test/patient';
 import { NotificationsPage } from '../NotificationsPage';
 import { AccessLogPage } from './AccessLogPage';
 import { MyRecordPage } from './MyRecordPage';
@@ -51,6 +51,42 @@ describe('MyRecordPage', () => {
     fireEvent.change(within(dialog).getByLabelText(/^Mobile number/), { target: { value: '12ab' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await within(dialog).findByText('Enter a mobile number like 010 1234 5678.')).toBeInTheDocument();
+  });
+
+  it('opens on the whole history, newest first, with filters that narrow it', async () => {
+    const { container } = show(<MyRecordPage />, [recordMock()]);
+    expect(await screen.findByRole('tab', { name: 'History', selected: true })).toBeInTheDocument();
+    const titles = () => screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(titles()).toEqual([
+      'Complete blood count and thyroid function ordered',
+      'Prescribed Paracetamol',
+      'Follow-up visit',
+      'Collected at Lotus Pharmacy',
+      'Moderate persistent asthma J45.40',
+      'Prescribed Salbutamol',
+      'Outpatient visit',
+    ]);
+    expect(screen.getByRole('status')).toHaveTextContent('7 events');
+    // Where the inhaler was collected, and which prescription it came from.
+    expect(screen.getByText(/^From the prescription by Dr Amal Hassan/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Where'), { target: { value: 'Lotus Pharmacy' } });
+    expect(titles()).toEqual(['Collected at Lotus Pharmacy']);
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 7 events match');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    fireEvent.change(screen.getByLabelText(/^Search the history/), { target: { value: 'salbutamol' } });
+    expect(titles()).toEqual(['Collected at Lotus Pharmacy', 'Prescribed Salbutamol']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    fireEvent.click(screen.getByLabelText('Visits (2)'));
+    fireEvent.click(screen.getByLabelText('Prescriptions (2)'));
+    expect(titles()).not.toContain('Outpatient visit');
+    expect(titles()).not.toContain('Prescribed Paracetamol');
+
+    fireEvent.change(screen.getByLabelText(/^Search the history/), { target: { value: 'no such thing' } });
+    expect(screen.getByText('Nothing matches these filters.')).toBeInTheDocument();
+    await noAxeViolations(container);
   });
 });
 
@@ -139,6 +175,13 @@ describe('AccessLogPage', () => {
     await noAxeViolations(container);
   });
 
+  it('words a scan of the emergency card, by someone not signed in', async () => {
+    show(<AccessLogPage />, [accessLogMock([entry('log-card', { action: 'read', entityType: 'emergency_card', section: null, basis: null, actorName: null, actorRole: null })])]);
+    expect(await screen.findByText('Someone who scanned your card')).toBeInTheDocument();
+    expect(screen.getByText('Opened your emergency card')).toBeInTheDocument();
+    expect(screen.getByText('Your emergency card')).toBeInTheDocument();
+  });
+
   it('calls out emergency access', async () => {
     show(<AccessLogPage />, [accessLogMock([breakGlassEntry(), ...saraAccessLog()])]);
     expect(await screen.findByText(/Dr Nour Ibrahim used emergency access/)).toBeInTheDocument();
@@ -147,7 +190,7 @@ describe('AccessLogPage', () => {
 
 describe('PrescriptionsPage', () => {
   it('puts the pharmacy code of what is still to collect first', async () => {
-    const { container } = show(<PrescriptionsPage />, [recordMock()]);
+    const { container } = show(<PrescriptionsPage />, [recordMock(), remindersMock([])]);
     const current = await screen.findByRole('region', { name: 'Ready to collect' });
     expect(within(current).getByText('RX-121B-R427-SBNY')).toBeInTheDocument();
     const past = screen.getByRole('region', { name: 'Past prescriptions' });

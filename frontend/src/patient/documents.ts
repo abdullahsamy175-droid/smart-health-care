@@ -18,6 +18,7 @@ export const MyRecordQuery = graphql(`
       }
       diagnoses(paging: { limit: 200 }) {
         ...RecordDiagnosisFields
+        ...TimelineDiagnosisFields
       }
       labReports(paging: { limit: 200 }) {
         ...RecordLabFields
@@ -27,6 +28,7 @@ export const MyRecordQuery = graphql(`
       }
       prescriptions(paging: { limit: 200 }) {
         ...RecordPrescriptionFields
+        ...TimelinePrescriptionFields
       }
     }
   }
