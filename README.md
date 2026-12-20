@@ -7,12 +7,55 @@ A unified, National-ID-linked health record platform for patients, doctors, hosp
 | `backend/` | Node 22+ · Express 5 · Apollo Server 6 (GraphQL) · TypeScript · Drizzle ORM · PostgreSQL | Done (Phase 2) |
 | `frontend/` | React 19 · TypeScript · Vite · Tailwind 4 · Apollo Client 4 · React Router | Done (Phases 3–4) |
 
-This is a prototype for a graduation project, with synthetic data only. It has no AI features and
-no separate mobile app; the web app works on phones.
+This is a prototype for a graduation project, with synthetic data only. It runs on your own
+computer; it isn't hosted online. It has no AI features and no separate mobile app; the web app
+works on phones.
 
-Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
+Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md). To present it, follow the
+10-minute walkthrough in [docs/DEMO.md](docs/DEMO.md).
 
-## Prerequisites
+## Run it
+
+You need only **Node.js 22.18 or newer** ([nodejs.org](https://nodejs.org), the LTS version).
+No Docker and no separate database: a PostgreSQL server comes with the project's packages.
+
+In a terminal, in the project folder:
+
+```powershell
+npm install
+npm run dev
+```
+
+`npm install` downloads everything once (about 500 MB including the database; a minute or two on
+a fast connection).
+`npm run dev` then:
+
+1. starts the database (the first time, it creates it in `.local/` and adds the demo data and
+   100 test patients, which takes about a minute)
+2. starts the API on port 4000 and the web app on port 5173
+3. opens <http://localhost:5173> in your browser
+
+Sign in with any account from the **Demo accounts** list on the sign-in page; every one uses the
+password `Demo-Health-2026`. Press **Ctrl+C** to stop everything.
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Start the app (and the database). Your data is kept between runs |
+| `npm run demo:reset` | Delete all data and add the demo data again. Asks first; stop the app before running it |
+| `npm run dev:docker` | The same, but with the Docker database below and `backend/.env` |
+
+The database, uploaded files and this computer's generated keys are in `.local/`, which is never
+committed. Deleting that folder starts again from scratch.
+
+If a port is already in use, `npm run dev` says which one and stops: close the other program (or
+another copy of the app) and run it again.
+
+## Developing: run the parts separately
+
+The rest of this page is for working on the code: the database in Docker, and the backend and
+frontend in their own terminals.
+
+### Prerequisites
 
 - Node.js 22.18 or newer
 - Docker Desktop (for the local PostgreSQL database)

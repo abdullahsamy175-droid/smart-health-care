@@ -822,6 +822,13 @@ export const en = {
     donePart_one: 'Partly dispensed: {{count}} item still to give. The patient can collect the rest with the same code.',
     donePart_other: 'Partly dispensed: {{count}} items still to give. The patient can collect the rest with the same code.',
     nextPrescription: 'Next prescription',
+    steps: {
+      heading: 'At the counter',
+      ask: { title: 'Ask for the code', body: 'The patient shows it on their phone or a printout. It opens this one prescription.' },
+      check: { title: 'Check the patient', body: 'Match the name and age, and read any allergy warning before you give anything.' },
+      give: { title: 'Give and record', body: 'Enter what you hand over. Anything left can be collected later with the same code.' },
+      history: 'See what your pharmacy has dispensed',
+    },
     earlierHeading: 'Dispensed before',
     earlierBy: '{{pharmacy}}, by {{name}}',
     yourPharmacy: 'Your pharmacy',

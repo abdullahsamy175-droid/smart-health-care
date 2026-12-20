@@ -31,10 +31,10 @@
 - `.env` loading uses Node's built-in `process.loadEnvFile`, so there is no dotenv dependency.
 - Passwords use `bcryptjs` (same bcrypt algorithm, pure JavaScript) because the native `bcrypt` package needs install scripts that npm blocks here.
 - The audit chain shows tampering but cannot prevent it: someone with full database access could rewrite the whole chain. Publishing the chain-head hash outside the database would catch that (not built yet).
-- Verification codes are printed to the dev server log (`DEV ONLY: one-time code`). A real email/SMS provider is chosen in Phase 7; production refuses to start sending until one is configured.
+- Verification codes are printed to the dev server log (`DEV ONLY: one-time code`). No real email/SMS provider is planned (local prototype); production refuses to send codes until one is configured.
 - Known limitation: linking a self-registration to a hospital-created record by National ID needs identity proofing before real use.
 - Prescription safety rules are deterministic for now: drug allergy, duplicate in the prescription, and already on an active prescription. Drug–drug interactions would need a licensed data source; they are out of scope for the prototype.
-- Uploaded files are on local disk (`backend/uploads`, which git ignores) until deployment (Phase 7).
+- Uploaded files are on local disk (`backend/uploads`, which git ignores). Not planned to change: the prototype runs locally.
 - Deferred to their phases: appointments, the emergency QR card, anonymised statistics.
 
 **Phase 2 (backend) is complete.**
@@ -174,7 +174,7 @@ Decided 2026-12-20:
   published time slots).
 - The emergency QR card opens for anyone holding it, without signing in (FR5.1). The patient turns
   it on, chooses what it shows, can revoke it and is told of every scan.
-- Medication reminders are in-app notifications; email and SMS wait for Phase 7's provider.
+- Medication reminders are in-app notifications. (Email and SMS were planned for Phase 7; on 2026-12-21 the project was kept local, so they are not planned.)
 
 - [x] 4.1 Unified timeline (FR2.1). Verified 2026-12-20.
   - A History tab opens first on the patient's own record, a doctor's view and the hospital desk's view: visits, diagnoses, prescriptions, pharmacy collections, lab orders and results, and files as one list, newest first, grouped by month.
@@ -240,4 +240,16 @@ permissions were removed (migration `0005_remove_ai.sql`).
     - Not done, for you: a screen-reader pass with NVDA, and TalkBack on a phone.
   - Tests: backend 329 pass (93.5% lines, 83.1% branches); frontend 186 component tests pass; 19 end-to-end tests pass. Type checks and the production build pass.
   - Checked in the browser against the dev database: signed in as patient001 (Aya Abdelrahman) in the dev app and in the production build, and opened her record, emergency card and prescriptions. This added her sign-in sessions and record-view entries to the dev audit log, nothing else. The load test ran only on its own database, `smart_healthcare_load_test`, which is left in place for the next run.
-- [ ] 7 Final web app
+- [x] 7 Final web app, run locally. Verified 2026-12-21.
+  - Decided 2026-12-21: no online hosting. The prototype runs on one computer, so deployment, real email/SMS and cloud file storage are not planned (API, SECURITY and code comments updated).
+  - One command, no Docker: `npm install`, then `npm run dev` in the project folder (`scripts/dev.mjs`).
+    - It starts a PostgreSQL 17 that comes as an npm package (`embedded-postgres`) on port 5433, with its data in `.local/` (git ignores it). The database is UTF-8; Arabic text was round-tripped.
+    - The first run creates the database, generates this computer's keys (`.local/config.json`), migrates and adds the demo data and 100 test patients. Later starts take seconds.
+    - It starts the API, waits until it answers, then starts the web app and opens the browser. It stops if a port is busy and says which.
+    - `npm run demo:reset` rebuilds the data after asking (answering no changes nothing). `npm run dev:docker` uses the Docker database and `backend/.env` as before.
+  - Fresh-copy check: only the files git would ship (311, no `.env` or data) were copied to an empty folder; `npm install` (24 s, 513 MB) and `npm run dev` came up in 36 s with a new database, and Sara signed in and saw her record.
+  - Demo script for presenting: [DEMO.md](DEMO.md) (about 10 minutes, every role). Every step was checked in the browser.
+  - UI: the pharmacy page explains the three steps at the counter until a code is looked up. Picking a demo account on the sign-in page moves focus to Sign in.
+  - README: a new "Run it" section first; the Docker and separate-terminals instructions follow for development. SEED.md explains `demo:reset`.
+  - The graduation report and the presentation were updated outside the repository (PostgreSQL, no AI or mobile app, local only). The report's sequence diagram image still shows MongoDB and an AI module and has to be redrawn by hand.
+  - Tests: backend 329 pass; frontend 187 component tests pass; 19 end-to-end tests pass. Type checks pass.

@@ -1,0 +1,19 @@
+{
+  "name": "smart-healthcare",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Smart HealthCare (graduation prototype): one command to run the whole app on this computer",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "node scripts/dev.mjs",
+    "dev:docker": "node scripts/dev.mjs --docker",
+    "demo:reset": "node scripts/dev.mjs --reset"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19"
+  }
+}

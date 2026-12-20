@@ -1,5 +1,5 @@
 import { LoaderCircle, type LucideIcon } from 'lucide-react';
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, Ref } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { cx } from './cx';
 
@@ -23,6 +23,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Shows a spinner, keeps the label, and blocks further clicks. */
   loading?: boolean;
   icon?: LucideIcon;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 const base = cx(
@@ -40,9 +41,10 @@ export function ButtonLink({ variant = 'primary', size = 'md', icon: Icon, class
   );
 }
 
-export function Button({ variant = 'primary', size = 'md', loading = false, icon: Icon, className, children, disabled, type = 'button', ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', loading = false, icon: Icon, className, children, disabled, type = 'button', ref, ...rest }: ButtonProps) {
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}

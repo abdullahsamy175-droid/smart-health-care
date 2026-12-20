@@ -1,7 +1,7 @@
 /**
  * In-app medicine reminders (Step 4.4). A patient sets times for a medicine on one of their
  * current prescriptions; each day at those times (in their time zone) they get a notification,
- * until the course ends (the item's days) or they stop it. Email and SMS come with Phase 7.
+ * until the course ends (the item's days) or they stop it. In-app only: email and SMS are not planned.
  *
  * The scheduler (sendDueReminders) runs every minute. It sends the latest time that is due and
  * not yet sent, if it is at most 30 minutes old (a server that was down doesn't send a backlog).

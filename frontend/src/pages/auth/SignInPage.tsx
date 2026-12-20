@@ -29,6 +29,7 @@ export function SignInPage() {
   const [login, { loading }] = useMutation(LoginMutation);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,6 +70,10 @@ export function SignInPage() {
               setEmail(account.email);
               setPassword(account.password);
               setErrors({});
+              // The list sits under the form: bring the button back into view, ready for Enter.
+              submitRef.current?.focus();
+              const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+              submitRef.current?.scrollIntoView?.({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
             }}
           />
         </>
@@ -112,7 +117,7 @@ export function SignInPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={errors.password}
         />
-        <Button type="submit" icon={LogIn} loading={loading} className="w-full">
+        <Button ref={submitRef} type="submit" icon={LogIn} loading={loading} className="w-full">
           {t('auth.signIn.submit')}
         </Button>
       </form>

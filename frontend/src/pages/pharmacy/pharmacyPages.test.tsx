@@ -73,6 +73,22 @@ describe('DispensePage', () => {
     expect(screen.queryByRole('button', { name: /Dispense/ })).not.toBeInTheDocument();
   });
 
+  it('explains the counter until a code is looked up', async () => {
+    const { container } = show(<DispensePage />, [lookupMock(YOUSSEF_CODE, youssefAtCounter())]);
+    const steps = screen.getByRole('region', { name: 'At the counter' });
+    expect(within(steps).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('1. Ask for the code'),
+      expect.stringContaining('2. Check the patient'),
+      expect.stringContaining('3. Give and record'),
+    ]);
+    expect(within(steps).getByRole('link', { name: 'See what your pharmacy has dispensed' })).toHaveAttribute('href', '/pharmacy/history');
+    await noAxeViolations(container);
+
+    lookUp(YOUSSEF_CODE);
+    expect(await screen.findByText('Youssef Adel')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'At the counter' })).not.toBeInTheDocument();
+  });
+
   it('checks the code before looking it up, and says when no prescription has it', async () => {
     show(<DispensePage />, [notFoundMock('RX-AAAA-BBBB-CCCC')]);
     lookUp('RX-12');

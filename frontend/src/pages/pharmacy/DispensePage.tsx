@@ -1,7 +1,8 @@
 import { useApolloClient, useMutation } from '@apollo/client/react';
-import { PackageCheck, ScanLine, Search } from 'lucide-react';
+import { History, PackageCheck, ScanLine, Search, Smartphone, UserCheck } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import type { PharmacyPrescriptionFieldsFragment } from '../../gql/graphql';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -126,6 +127,8 @@ export function DispensePage() {
         )}
       </div>
 
+      {!found && !notFound && !failure && <CounterSteps />}
+
       {found && (
         <PrescriptionAtCounter
           key={`${found.data.prescription.id}-${round}`}
@@ -139,6 +142,46 @@ export function DispensePage() {
         />
       )}
     </div>
+  );
+}
+
+const STEPS = [
+  { key: 'ask', icon: Smartphone },
+  { key: 'check', icon: UserCheck },
+  { key: 'give', icon: PackageCheck },
+] as const;
+
+/** Before a code is entered: what happens at the counter, in the order it happens. */
+function CounterSteps() {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="steps-heading" className="rounded-lg border border-line bg-surface p-5">
+      <h2 id="steps-heading" className="font-semibold">
+        {t('pharmacy.steps.heading')}
+      </h2>
+      <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+        {STEPS.map(({ key, icon: Icon }, index) => (
+          <li key={key} className="flex gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-id-50 text-id-800">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span className="flex flex-col">
+              <span className="font-medium text-ink">
+                <span className="tabular text-ink-muted">{index + 1}. </span>
+                {t(`pharmacy.steps.${key}.title`)}
+              </span>
+              <span className="text-sm text-ink-muted">{t(`pharmacy.steps.${key}.body`)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 border-t border-line pt-4 text-sm">
+        <Link to="/pharmacy/history" className="inline-flex items-center gap-1.5 font-medium text-id-800 underline">
+          <History aria-hidden className="size-4" />
+          {t('pharmacy.steps.history')}
+        </Link>
+      </p>
+    </section>
   );
 }
 

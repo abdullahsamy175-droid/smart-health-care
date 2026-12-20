@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { graphqlDocuments } from './build/graphqlDocuments';
+import { graphqlDocuments } from './build/graphqlDocuments.ts';
 
 // In development the app and the API share one origin: Vite forwards /graphql and /api to the
 // backend. That keeps the refresh cookie (httpOnly, SameSite=Strict, path /graphql) working

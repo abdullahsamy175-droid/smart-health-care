@@ -8,5 +8,11 @@ __pycache__/
 .venv/
 coverage/
 
+# npm run dev: the built-in database, its uploads and this computer's generated keys
+.local/
+
+# The graduation report and presentation (personal documents, kept out of the public repo)
+report/
+
 # Impeccable review screenshots (evidence for the design review, not source)
 .impeccable/review/

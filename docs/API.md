@@ -212,11 +212,11 @@ Authorization: Bearer <token>
 
 Errors come back as `{ "error": { "code", "message", "reason"? } }`, with HTTP status 400, 401, 403, 404, 409, 413 or 415.
 
-Files are stored under `UPLOAD_DIR` (`backend/uploads`, which git ignores). Moving them to object
-storage is a deployment task for Phase 7.
+Files are stored under `UPLOAD_DIR` (`backend/uploads`, which git ignores; `.local/uploads` with
+the root `npm run dev`). The prototype runs on one computer, so object storage is not planned.
 
-## Not in this step
+## Not in the prototype
 
-These are deferred to their phases:
 - anonymised statistics
-- real email/SMS delivery (reminders and appointment updates are in-app notifications for now)
+- real email/SMS delivery (reminders and appointment updates are in-app notifications; sign-in
+  codes appear in the API's terminal)

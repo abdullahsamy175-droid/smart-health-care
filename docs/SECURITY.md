@@ -112,7 +112,7 @@ See [AUTH.md](AUTH.md), `auth.int.test.ts` and `security.int.test.ts`.
 - **Shared rate-limit store.** Limits are kept in memory per API server. With several servers, use a shared store (Redis).
 - **Shared addresses.** A hospital where many staff share one public IP address could reach the per-address sign-in limit. Raise it or count per network there.
 - **Proxy settings.** Behind a load balancer, set `TRUST_PROXY` to the number of proxies, or every client will appear as the proxy's address.
-- **Frontend headers.** Serve the web app with its own CSP and security headers (Phase 7 hosting).
+- **Frontend headers.** Serve the web app with its own CSP and security headers wherever it is hosted (the prototype isn't hosted).
 - **Second sign-in factor.** Add one for clinicians and admins.
 - **Alerting** (see A09).
 - **Manual accessibility pass.** An NVDA and TalkBack screen-reader pass is still to do (see PROGRESS).

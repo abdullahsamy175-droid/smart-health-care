@@ -96,8 +96,19 @@ Appointment times are counted from the day of seeding, in Cairo time, so they ar
 
 ### Seeding again
 
-The seed only fills an empty database. To start over, delete the development database and
-recreate it. This deletes all development data. Never do it on a shared or production server.
+The seed only fills an empty database.
+
+**With the root `npm run dev`** (the built-in database): stop the app, then run this in the
+project folder. It asks before deleting anything, then rebuilds the demo data and the 100 test
+patients.
+
+```powershell
+npm run demo:reset
+```
+
+**With Docker** (`npm run dev:docker`, or the backend run on its own): delete the development
+database and recreate it. This deletes all development data. Never do it on a shared or
+production server.
 
 ```powershell
 docker exec smart-healthcare-db dropdb -U postgres --force smart_healthcare
