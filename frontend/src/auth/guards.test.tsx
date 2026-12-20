@@ -1,5 +1,5 @@
 import { MockedProvider } from '@apollo/client/testing/react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Role } from '../gql/graphql';
@@ -30,19 +30,19 @@ describe('routing by sign-in and role', () => {
 
   it('sends each role from / to its own home', async () => {
     const router = open('/', 'pharmacist');
-    expect(await screen.findByRole('heading', { name: 'Welcome, Omar Farouk' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dispense a prescription' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/pharmacy');
   });
 
   it('keeps people out of another role’s pages', async () => {
     const router = open('/admin', 'patient');
-    expect(await screen.findByRole('heading', { name: 'Welcome, Sara Ali' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/patient');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/patient'));
+    expect(screen.queryByRole('heading', { name: 'Welcome, Hana Mostafa' })).not.toBeInTheDocument();
   });
 
   it('skips sign-in for someone already signed in', async () => {
     const router = open('/sign-in', 'doctor');
-    expect(await screen.findByRole('heading', { name: 'Welcome, Dr Karim Fathy' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Patients' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/doctor');
   });
 });

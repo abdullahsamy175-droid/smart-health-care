@@ -90,6 +90,9 @@
     scrollbar-color: var(--color-line-strong) transparent;
     accent-color: var(--color-id-700);
     caret-color: var(--color-id-800);
+    /* A field focused after a failed submit lands clear of the sticky top bar (and the phone's bottom bar). */
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 5rem;
   }
   ::selection {
     background: var(--color-id-100);

@@ -17,6 +17,8 @@ export interface AppShellProps {
   onSignOut: () => void;
   /** The National ID search: in the top bar on wide screens, behind a search button below 1280px. */
   search?: ReactNode;
+  /** Shown on the bell; nothing when 0 or unknown. */
+  unreadCount?: number;
   children: ReactNode;
 }
 
@@ -24,7 +26,7 @@ export interface AppShellProps {
  * The frame every dashboard shares. Wide screens: navigation in the green top bar.
  * Phones and tablets: the same items in a bottom bar within thumb reach.
  */
-export function AppShell({ user, onSignOut, search, children }: AppShellProps) {
+export function AppShell({ user, onSignOut, search, unreadCount = 0, children }: AppShellProps) {
   const { t } = useTranslation();
   const items = NAVIGATION[user.role];
   const [searchOpen, setSearchOpen] = useState(false);
@@ -91,13 +93,18 @@ export function AppShell({ user, onSignOut, search, children }: AppShellProps) {
             )}
             <NavLink
               to="/notifications"
-              aria-label={t('nav.notifications')}
+              aria-label={unreadCount > 0 ? `${t('nav.notifications')}: ${t('notifications.unreadCount', { count: unreadCount })}` : t('nav.notifications')}
               title={t('nav.notifications')}
               className={({ isActive }) =>
-                cx('flex size-9 items-center justify-center rounded-md transition-colors hover:bg-id-800 hover:text-on-bar', isActive ? 'bg-id-800 text-on-bar' : 'text-on-bar-muted')
+                cx('relative flex size-9 items-center justify-center rounded-md transition-colors hover:bg-id-800 hover:text-on-bar', isActive ? 'bg-id-800 text-on-bar' : 'text-on-bar-muted')
               }
             >
               <Bell aria-hidden className="size-5" />
+              {unreadCount > 0 && (
+                <span aria-hidden className="tabular absolute -end-0.5 -top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-warning-50 px-1 text-[0.6875rem] font-semibold leading-none text-warning-900 ring-2 ring-id-900">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </NavLink>
             <UserMenu user={user} onSignOut={onSignOut} />
           </div>

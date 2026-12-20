@@ -210,6 +210,16 @@ export async function loadLabReports(patientId: string, page: Paging) {
   return attachLabResults(reports);
 }
 
+/** Lab tests ordered at these hospitals and not yet resulted, oldest first (the queue to work through). */
+export async function loadOpenLabOrders(hospitalIds: string[]) {
+  if (hospitalIds.length === 0) return [];
+  const reports = await labReportQuery()
+    .where(and(inArray(labReports.hospitalId, hospitalIds), inArray(labReports.status, ['ordered', 'in_progress'])))
+    .orderBy(asc(labReports.orderedAt))
+    .limit(200);
+  return attachLabResults(reports);
+}
+
 export const loadLabReportById = async (id: string) => (await attachLabResults(await labReportQuery().where(eq(labReports.id, id))))[0]!;
 
 export async function attachLabResults<R extends { id: string }>(reports: R[]) {
@@ -247,13 +257,23 @@ const prescriptionColumns = {
   cancelReason: prescriptions.cancelReason,
 };
 
-export async function loadPrescriptions(where: { patientId: string } | { id: string }, page: Paging = { limit: 50, offset: 0 }) {
+type PrescriptionWhere = { patientId: string } | { id: string } | { doctorId: string; patientIds: string[] };
+
+const prescriptionFilter = (where: PrescriptionWhere) =>
+  'id' in where
+    ? eq(prescriptions.id, where.id)
+    : 'doctorId' in where
+      ? and(eq(prescriptions.doctorId, where.doctorId), inArray(prescriptions.patientId, where.patientIds))
+      : eq(prescriptions.patientId, where.patientId);
+
+export async function loadPrescriptions(where: PrescriptionWhere, page: Paging = { limit: 50, offset: 0 }) {
+  if ('patientIds' in where && where.patientIds.length === 0) return [];
   const rows = await db
     .select(prescriptionColumns)
     .from(prescriptions)
     .innerJoin(doctors, eq(doctors.id, prescriptions.doctorId))
     .innerJoin(users, eq(users.id, doctors.userId))
-    .where('id' in where ? eq(prescriptions.id, where.id) : eq(prescriptions.patientId, where.patientId))
+    .where(prescriptionFilter(where))
     .orderBy(desc(prescriptions.issuedAt))
     .limit(page.limit)
     .offset(page.offset);

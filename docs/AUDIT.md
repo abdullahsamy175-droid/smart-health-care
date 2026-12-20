@@ -57,9 +57,10 @@ Run it in either of two ways:
 | `login_failed` | Wrong password or unknown email (`details.reason`) |
 | `logout` | Sign-out of the current session |
 | `session_revoked` | Sign-out everywhere (`logout_all`), or a reused refresh token revoking the whole session family |
-| `read` | Each section of a record read (`details.section`, `details.basis`); file downloads; `findPatient` searches; prescription code lookups, including codes that match nothing; an admin verifying the chain |
+| `read` | Each section of a record read (`details.section`, `details.basis`); file downloads; `findPatient` searches; patients shown in a hospital's lab queue (`details.view` `lab_queue`); prescription code lookups, including codes that match nothing; a pharmacist opening their pharmacy's dispensing register (`entityType` `dispensing_register`, with the number of rows shown); an admin verifying the chain |
 | `create` / `update` | Organisations, staff accounts, account status changes, visits, diagnoses, allergies, conditions, lab orders and results, prescriptions, files, patient details, break-glass reviews |
 | `consent_granted` / `consent_revoked` | A patient granting or revoking access, or a clinician recording in-person consent at intake (`attestedByProvider`) |
+| `consent_changed` | A patient changing what a consent covers or until when (`details.replaces` is the old consent, with `scopes`, `previousScopes` and `expiresAt`) |
 | `break_glass` | A doctor opening emergency access |
 | `dispense` | Each dispensing at a pharmacy |
 | `interaction_override` | A doctor issuing a prescription despite a serious safety warning |

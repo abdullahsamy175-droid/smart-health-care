@@ -79,3 +79,9 @@ export function listMedications(raw: unknown) {
     .limit(f.limit)
     .offset(f.offset);
 }
+
+/** Hospitals by id, by name (for "the hospitals you work at"). */
+export function hospitalsByIds(ids: string[]) {
+  if (ids.length === 0) return Promise.resolve([]);
+  return db.select().from(hospitals).where(inArray(hospitals.id, ids)).orderBy(asc(hospitals.name));
+}

@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { AppLayout } from './app/AppLayout';
 import type { Role } from './app/navigation';
 import { AuthRoot, PublicOnly, RequireAuth, RequireRole, RootRedirect } from './auth/guards';
@@ -8,9 +8,18 @@ import { SignInPage } from './pages/auth/SignInPage';
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { SectionPage } from './pages/SectionPage';
 
-/** A role's area: its home and every page under it, for that role only. */
+/**
+ * Each role's pages load on first visit (their own script file), so a patient's phone never
+ * downloads the doctor's screens. `page` names the module and the component it exports.
+ */
+const page = (load: () => Promise<Record<string, unknown>>, name: string): Pick<RouteObject, 'lazy'> => ({
+  lazy: async () => ({ Component: (await load())[name] as React.ComponentType }),
+});
+
+/** A role's area whose pages aren't built yet: its home and every page under it, for that role only. */
 const area = (path: string, roles: Role[]): RouteObject => ({
   path: `${path}/*`,
   element: (
@@ -40,12 +49,68 @@ export const routes: RouteObject[] = [
           {
             element: <AppLayout />,
             children: [
-              area('/patient', ['patient']),
-              area('/doctor', ['doctor']),
-              area('/pharmacy', ['pharmacist']),
-              area('/hospital', ['hospital_staff']),
+              {
+                path: '/patient',
+                element: (
+                  <RequireRole roles={['patient']}>
+                    <Outlet />
+                  </RequireRole>
+                ),
+                children: [
+                  { index: true, ...page(() => import('./pages/patient/MyRecordPage'), 'MyRecordPage') },
+                  { path: 'sharing', ...page(() => import('./pages/patient/SharingPage'), 'SharingPage') },
+                  { path: 'access-log', ...page(() => import('./pages/patient/AccessLogPage'), 'AccessLogPage') },
+                  { path: 'prescriptions', ...page(() => import('./pages/patient/PrescriptionsPage'), 'PrescriptionsPage') },
+                  { path: '*', element: <NotFoundPage embedded /> },
+                ],
+              },
+              {
+                path: '/doctor',
+                element: (
+                  <RequireRole roles={['doctor']}>
+                    <Outlet />
+                  </RequireRole>
+                ),
+                children: [
+                  { index: true, ...page(() => import('./pages/doctor/PatientsPage'), 'PatientsPage') },
+                  { path: 'patients/:patientId', ...page(() => import('./pages/doctor/PatientRecordPage'), 'PatientRecordPage') },
+                  { path: 'patients/:patientId/prescribe', ...page(() => import('./pages/doctor/PrescribePage'), 'PrescribePage') },
+                  { path: 'prescriptions', ...page(() => import('./pages/doctor/IssuedPrescriptionsPage'), 'IssuedPrescriptionsPage') },
+                  { path: 'emergency', ...page(() => import('./pages/doctor/EmergencyPage'), 'EmergencyPage') },
+                  { path: '*', element: <NotFoundPage embedded /> },
+                ],
+              },
+              {
+                path: '/pharmacy',
+                element: (
+                  <RequireRole roles={['pharmacist']}>
+                    <Outlet />
+                  </RequireRole>
+                ),
+                children: [
+                  { index: true, ...page(() => import('./pages/pharmacy/DispensePage'), 'DispensePage') },
+                  { path: 'history', ...page(() => import('./pages/pharmacy/HistoryPage'), 'HistoryPage') },
+                  { path: '*', element: <NotFoundPage embedded /> },
+                ],
+              },
+              {
+                path: '/hospital',
+                element: (
+                  <RequireRole roles={['hospital_staff']}>
+                    <Outlet />
+                  </RequireRole>
+                ),
+                children: [
+                  { index: true, ...page(() => import('./pages/hospital/IntakePage'), 'IntakePage') },
+                  { path: 'patients', ...page(() => import('./pages/hospital/PatientsPage'), 'HospitalPatientsPage') },
+                  { path: 'patients/:patientId', ...page(() => import('./pages/hospital/StaffRecordPage'), 'StaffRecordPage') },
+                  { path: 'patients/:patientId/results', ...page(() => import('./pages/hospital/LabResultsPage'), 'LabResultsPage') },
+                  { path: 'lab', ...page(() => import('./pages/hospital/LabQueuePage'), 'LabQueuePage') },
+                  { path: '*', element: <NotFoundPage embedded /> },
+                ],
+              },
               area('/admin', ['admin']),
-              area('/notifications', ['patient', 'doctor', 'pharmacist', 'hospital_staff']),
+              { path: '/notifications', element: <NotificationsPage /> },
             ],
           },
         ],

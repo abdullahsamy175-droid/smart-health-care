@@ -9,6 +9,8 @@ export interface AppErrorInfo {
   /** For BAD_USER_INPUT: which input field it is about. */
   field?: string;
   reason?: string;
+  /** Everything else the server attached (for INTERACTION_WARNING: findings, highestSeverity). */
+  extensions: Record<string, unknown>;
 }
 
 export function readError(error: unknown): AppErrorInfo {
@@ -20,7 +22,8 @@ export function readError(error: unknown): AppErrorInfo {
       message: first?.message ?? '',
       field: typeof ext.field === 'string' ? ext.field : undefined,
       reason: typeof ext.reason === 'string' ? ext.reason : undefined,
+      extensions: ext,
     };
   }
-  return { code: 'NETWORK', message: '' };
+  return { code: 'NETWORK', message: '', extensions: {} };
 }

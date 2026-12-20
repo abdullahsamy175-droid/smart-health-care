@@ -179,7 +179,9 @@ async function build(): Promise<DemoSummary> {
   await clinical.recordAllergy(drAmal, { patientId: sara.id, allergen: 'House dust mite', severity: 'mild', reaction: 'Sneezing' });
   const saraInhaler = await rx.createPrescription(drAmal, { patientId: sara.id, encounterId: saraVisit.id, items: [{ medicationId: med.salbutamol, dosage: '2 puffs', frequency: 'when needed, up to 4 times a day', route: 'inhaled', quantity: 1 }] });
   await rx.dispensePrescription(await callerFor(omar.actor.userId, 'pharmacist'), { code: saraInhaler.prescription.publicCode, items: [{ prescriptionItemId: saraInhaler.prescription.items[0]!.id, quantity: 1 }] });
-  await clinical.createEncounter(drKarim, { patientId: sara.id, type: 'follow_up', hospitalId: nile.id, occurredAt: daysAgo(9), chiefComplaint: 'Palpitations after starting inhaler' });
+  const saraFollowUp = await clinical.createEncounter(drKarim, { patientId: sara.id, type: 'follow_up', hospitalId: nile.id, occurredAt: daysAgo(9), chiefComplaint: 'Palpitations after starting inhaler' });
+  // Waiting in the Nile Valley lab's queue (step 3.6).
+  await clinical.orderLab(drKarim, { patientId: sara.id, encounterId: saraFollowUp.id, hospitalId: nile.id, testName: 'Complete blood count and thyroid function' });
   const saraFever = await rx.createPrescription(drKarim, { patientId: sara.id, items: [{ medicationId: med.paracetamol, dosage: '1 tablet', frequency: 'every 8 hours if fever', quantity: 20, durationDays: 5 }] });
 
   // Youssef: diabetes and hypertension with a private endocrinologist and Nile Valley.
@@ -277,7 +279,8 @@ async function build(): Promise<DemoSummary> {
     consentAttested: true,
     consentScopes: [...ALL],
   });
-  await clinical.createEncounter(mona, { patientId: ali.patientId, type: 'emergency', doctorId: drNour.actor.doctorId!, occurredAt: daysAgo(1, 22), chiefComplaint: 'Chest pain at rest for 1 hour' });
+  const aliVisit = await clinical.createEncounter(mona, { patientId: ali.patientId, type: 'emergency', doctorId: drNour.actor.doctorId!, occurredAt: daysAgo(1, 22), chiefComplaint: 'Chest pain at rest for 1 hour' });
+  await clinical.orderLab(drNour, { patientId: ali.patientId, encounterId: aliVisit.id, hospitalId: nile.id, testName: 'High-sensitivity troponin (repeat at 3 hours)' });
   await clinical.addDiagnosis(drNour, { patientId: ali.patientId, icd10Code: 'I20.0', description: 'Unstable angina', status: 'provisional', diagnosedAt: daysAgo(1, 23) });
   await clinical.recordAllergy(drNour, { patientId: ali.patientId, medicationId: med.aspirin, severity: 'life_threatening', reaction: 'Bronchospasm' });
   // Aspirin is still clinically indicated: the safety check blocks it, the doctor overrides with a reason.

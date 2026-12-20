@@ -3,12 +3,13 @@
  * Every write is checked against the consent policy (write mode, role cap) and audited in the
  * same transaction. Records are never deleted; mistakes are corrected by a status change.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, type Tx } from '../../db/client.js';
 import {
   diagnoses,
   doctorHospitals,
+  doctors,
   encounters,
   files,
   labReports,
@@ -17,9 +18,10 @@ import {
   patientAllergies,
   patientChronicConditions,
   patients,
+  users,
 } from '../../db/schema/index.js';
 import { AppError, badInput } from '../../graphql/errors.js';
-import { type AccessBasis, type RecordCategory, requirePatientAccess } from '../authz/policy.js';
+import { type AccessBasis, type RecordCategory, readableCategories, requirePatientAccess } from '../authz/policy.js';
 import { notify } from '../notifications/index.js';
 import * as read from '../records/read.js';
 import { audit, type Caller } from '../shared/caller.js';
@@ -395,4 +397,38 @@ export async function recordLabResults(caller: Caller, raw: unknown) {
     return reportId;
   });
   return read.loadLabReportById(id);
+}
+
+/**
+ * The lab's queue: tests ordered at the caller's hospitals and not yet resulted, for patients whose
+ * lab results the caller may read now. Each patient shown is audited as a labs read.
+ */
+export async function hospitalLabOrders(caller: Caller) {
+  const { actor } = caller;
+  if (actor.hospitalIds.length === 0) throw new AppError('FORBIDDEN', 'Your account is not linked to a hospital.');
+  const orders = await read.loadOpenLabOrders(actor.hospitalIds);
+  const access = new Map<string, RecordCategory[]>();
+  for (const patientId of new Set(orders.map((o) => o.patientId))) access.set(patientId, await readableCategories(actor, patientId));
+  const shown = orders.filter((o) => access.get(o.patientId)?.includes('labs'));
+  const patientIds = [...new Set(shown.map((o) => o.patientId))];
+  const doctorIds = [...new Set(shown.map((o) => o.orderedByDoctorId).filter((id): id is string => Boolean(id)))];
+  const names = new Map(
+    (patientIds.length ? await db.select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName }).from(patients).where(inArray(patients.id, patientIds)) : []).map(
+      (p) => [p.id, `${p.firstName} ${p.lastName}`],
+    ),
+  );
+  const doctorNames = new Map(
+    (doctorIds.length ? await db.select({ id: doctors.id, name: users.fullName }).from(doctors).innerJoin(users, eq(users.id, doctors.userId)).where(inArray(doctors.id, doctorIds)) : []).map(
+      (d) => [d.id, d.name],
+    ),
+  );
+  for (const patientId of patientIds) {
+    const basis = await requirePatientAccess(actor, patientId, 'labs', 'read');
+    await read.auditRead(caller, patientId, 'labs', basis, { view: 'lab_queue' });
+  }
+  return shown.map((labReport) => ({
+    labReport,
+    patientName: access.get(labReport.patientId)?.includes('demographics') ? (names.get(labReport.patientId) ?? null) : null,
+    orderedBy: labReport.orderedByDoctorId ? (doctorNames.get(labReport.orderedByDoctorId) ?? null) : null,
+  }));
 }

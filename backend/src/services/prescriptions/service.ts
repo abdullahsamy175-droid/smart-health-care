@@ -4,7 +4,7 @@
  * can cancel a prescription that has not started being dispensed.
  */
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, type Tx } from '../../db/client.js';
 import {
@@ -13,16 +13,18 @@ import {
   medications,
   patientAllergies,
   patients,
+  pharmacies,
   prescriptionDispensations,
   prescriptionItems,
   prescriptions,
+  users,
 } from '../../db/schema/index.js';
 import { AppError, badInput } from '../../graphql/errors.js';
-import { requirePatientAccess } from '../authz/policy.js';
+import { readableCategories, requirePatientAccess } from '../authz/policy.js';
 import { notify } from '../notifications/index.js';
 import { auditRead, effectiveStatus, loadPrescriptions } from '../records/read.js';
 import { audit, type Caller } from '../shared/caller.js';
-import { conflict, notFound, optionalText, parseInput, text, uuid } from '../shared/validation.js';
+import { conflict, notFound, optionalText, paging as pagingSchema, parseInput, text, uuid } from '../shared/validation.js';
 import { newPrescriptionCode, normalizePrescriptionCode, signPrescription, verifyPrescriptionSignature } from './codes.js';
 
 // ── Safety rules (deterministic; the AI check is added in the AI phase) ─────
@@ -237,6 +239,40 @@ export async function cancelPrescription(caller: Caller, raw: unknown) {
   return (await loadPrescriptions({ id: rx.id }))[0]!;
 }
 
+// ── A doctor's own prescriptions ──────────────────────────────────────────
+
+/**
+ * Prescriptions the signed-in doctor wrote, newest first, for patients whose prescriptions
+ * they may still read: when a patient stops sharing, their prescriptions leave this list too.
+ * Each patient shown is audited as a prescriptions read.
+ */
+export async function issuedByMe(caller: Caller, raw: unknown) {
+  const doctorId = caller.actor.doctorId;
+  if (!doctorId) throw new AppError('FORBIDDEN', 'Your account has no doctor profile.');
+  const page = parseInput(pagingSchema, raw ?? {});
+  const mine = await db.selectDistinct({ patientId: prescriptions.patientId }).from(prescriptions).where(eq(prescriptions.doctorId, doctorId));
+  const access = new Map<string, Awaited<ReturnType<typeof readableCategories>>>();
+  for (const { patientId } of mine) access.set(patientId, await readableCategories(caller.actor, patientId));
+  const patientIds = [...access].filter(([, sections]) => sections.includes('prescriptions')).map(([id]) => id);
+
+  const rows = await loadPrescriptions({ doctorId, patientIds }, page);
+  const shown = [...new Set(rows.map((r) => r.patientId))];
+  const names = new Map(
+    (shown.length ? await db.select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName }).from(patients).where(inArray(patients.id, shown)) : []).map((p) => [
+      p.id,
+      `${p.firstName} ${p.lastName}`,
+    ]),
+  );
+  for (const patientId of shown) {
+    const basis = await requirePatientAccess(caller.actor, patientId, 'prescriptions', 'read');
+    await auditRead(caller, patientId, 'prescriptions', basis, { view: 'issued_by_me' });
+  }
+  return rows.map((prescription) => ({
+    prescription,
+    patientName: access.get(prescription.patientId)?.includes('demographics') ? (names.get(prescription.patientId) ?? null) : null,
+  }));
+}
+
 // ── Pharmacy ──────────────────────────────────────────────────────────────
 
 function requirePharmacy(caller: Caller): string {
@@ -257,7 +293,26 @@ const ageOn = (dob: string, now = new Date()) => {
   return age;
 };
 
-async function pharmacyView(prescriptionId: string) {
+type DispensedLine = { prescriptionItemId: string; quantity: number };
+type ItemName = { genericName: string; strength: string | null };
+
+/** What was handed over each time, with the medicine names (the stored lines hold only item ids). */
+function dispensedItems(lines: DispensedLine[], names: Map<string, ItemName>) {
+  return lines.map((l) => ({ prescriptionItemId: l.prescriptionItemId, quantity: l.quantity, genericName: names.get(l.prescriptionItemId)?.genericName ?? '', strength: names.get(l.prescriptionItemId)?.strength ?? null }));
+}
+
+const dispensationColumns = {
+  id: prescriptionDispensations.id,
+  prescriptionId: prescriptionDispensations.prescriptionId,
+  pharmacyId: prescriptionDispensations.pharmacyId,
+  pharmacyName: pharmacies.name,
+  dispensedBy: users.fullName,
+  dispensedAt: prescriptionDispensations.dispensedAt,
+  items: prescriptionDispensations.items,
+  notes: prescriptionDispensations.notes,
+};
+
+async function pharmacyView(prescriptionId: string, pharmacyId: string) {
   const [rx] = await loadPrescriptions({ id: prescriptionId });
   if (!rx) throw notFound('Prescription');
   const [p] = await db.select().from(patients).where(eq(patients.id, rx.patientId));
@@ -270,11 +325,29 @@ async function pharmacyView(prescriptionId: string) {
     const a = allergies.find((x) => x.medicationId === i.medicationId || x.allergen.trim().toLowerCase() === i.genericName.toLowerCase());
     return a ? [{ medicationId: i.medicationId, medication: i.genericName, severity: a.severity }] : [];
   });
+  const names = new Map(rx.items.map((i) => [i.id, i]));
+  const earlier = await db
+    .select(dispensationColumns)
+    .from(prescriptionDispensations)
+    .innerJoin(pharmacies, eq(pharmacies.id, prescriptionDispensations.pharmacyId))
+    .innerJoin(users, eq(users.id, prescriptionDispensations.dispensedBy))
+    .where(eq(prescriptionDispensations.prescriptionId, rx.id))
+    .orderBy(asc(prescriptionDispensations.dispensedAt));
   return {
     prescription: rx,
     patient: { firstName: p!.firstName, lastName: p!.lastName, age: ageOn(p!.dateOfBirth), gender: p!.gender },
     signatureValid: verifyPrescriptionSignature({ ...rx, items: rx.items }, rx.signature),
     allergyAlerts,
+    dispensations: earlier.map((d) => ({
+      id: d.id,
+      dispensedAt: d.dispensedAt,
+      pharmacyName: d.pharmacyName,
+      byYourPharmacy: d.pharmacyId === pharmacyId,
+      // Another pharmacy's staff are not named to you; their pharmacy is.
+      dispensedBy: d.pharmacyId === pharmacyId ? d.dispensedBy : null,
+      items: dispensedItems(d.items as DispensedLine[], names),
+      notes: d.pharmacyId === pharmacyId ? d.notes : null,
+    })),
   };
 }
 
@@ -283,7 +356,7 @@ async function pharmacyView(prescriptionId: string) {
  * (basis "prescription_code"). Every lookup is audited, including codes that match nothing.
  */
 export async function prescriptionByCode(caller: Caller, code: string) {
-  requirePharmacy(caller);
+  const pharmacyId = requirePharmacy(caller);
   const publicCode = parseCode(code);
   const [rx] = await db.select({ id: prescriptions.id, patientId: prescriptions.patientId }).from(prescriptions).where(eq(prescriptions.publicCode, publicCode));
   if (!rx) {
@@ -291,7 +364,7 @@ export async function prescriptionByCode(caller: Caller, code: string) {
     throw notFound('Prescription');
   }
   await auditRead(caller, rx.patientId, 'prescriptions', 'prescription_code', { prescriptionId: rx.id });
-  return pharmacyView(rx.id);
+  return pharmacyView(rx.id, pharmacyId);
 }
 
 const DispenseSchema = z.object({
@@ -356,5 +429,54 @@ export async function dispensePrescription(caller: Caller, raw: unknown) {
     });
     return rx.id;
   });
-  return pharmacyView(id);
+  return pharmacyView(id, pharmacyId);
+}
+
+/**
+ * The pharmacy's dispensing register: what its pharmacists handed over, newest first. It holds
+ * only what the pharmacy already saw when the patient presented the code. Viewing it is audited.
+ */
+export async function pharmacyDispensations(caller: Caller, rawPaging: unknown) {
+  const pharmacyId = requirePharmacy(caller);
+  const page = parseInput(pagingSchema, rawPaging ?? {});
+  const rows = await db
+    .select({
+      ...dispensationColumns,
+      publicCode: prescriptions.publicCode,
+      status: prescriptions.status,
+      expiresAt: prescriptions.expiresAt,
+      firstName: patients.firstName,
+      lastName: patients.lastName,
+    })
+    .from(prescriptionDispensations)
+    .innerJoin(pharmacies, eq(pharmacies.id, prescriptionDispensations.pharmacyId))
+    .innerJoin(users, eq(users.id, prescriptionDispensations.dispensedBy))
+    .innerJoin(prescriptions, eq(prescriptions.id, prescriptionDispensations.prescriptionId))
+    .innerJoin(patients, eq(patients.id, prescriptions.patientId))
+    .where(eq(prescriptionDispensations.pharmacyId, pharmacyId))
+    .orderBy(desc(prescriptionDispensations.dispensedAt))
+    .limit(page.limit)
+    .offset(page.offset);
+  const itemIds = rows.flatMap((r) => (r.items as DispensedLine[]).map((l) => l.prescriptionItemId));
+  const names = new Map(
+    (itemIds.length
+      ? await db
+          .select({ id: prescriptionItems.id, genericName: medications.genericName, strength: medications.strength })
+          .from(prescriptionItems)
+          .innerJoin(medications, eq(medications.id, prescriptionItems.medicationId))
+          .where(inArray(prescriptionItems.id, itemIds))
+      : []
+    ).map((i) => [i.id, i]),
+  );
+  await audit(db, caller, { action: 'read', entityType: 'dispensing_register', details: { pharmacyId, rows: rows.length, offset: page.offset } });
+  return rows.map((r) => ({
+    id: r.id,
+    dispensedAt: r.dispensedAt,
+    dispensedBy: r.dispensedBy,
+    publicCode: r.publicCode,
+    patientName: `${r.firstName} ${r.lastName}`,
+    prescriptionStatus: effectiveStatus(r),
+    items: dispensedItems(r.items as DispensedLine[], names),
+    notes: r.notes,
+  }));
 }

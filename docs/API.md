@@ -41,20 +41,39 @@ query ($p: ID!) {
 
 The full National ID is never returned; you get `nationalIdMasked` (last 4 digits only).
 
+`emergencyAccessUntil` (on the record and on `findPatient`) is when the caller's own emergency
+access to this patient ends, or `null` when there is none. On diagnoses and prescriptions, `mine`
+says whether the caller wrote them: only the author can change a diagnosis's status or cancel a
+prescription.
+
+**A doctor's own lists.** `myIssuedPrescriptions` returns the prescriptions the doctor wrote, for
+patients who still let them read prescriptions; each view is audited per patient.
+`myEmergencyAccesses` returns the doctor's emergency accesses with the reason, whether each is
+still open, and the admin's review. In both, `patientName` is given only while the doctor may
+still read the patient's personal details. `myHospitals` returns the hospitals the doctor works at.
+
 ## Operations by area
 
 | Area | Queries | Mutations |
 |---|---|---|
 | Account | `me` | `registerPatient`, `verifyEmail`, `resendVerificationCode`, `login`, `refreshSession`, `logout`, `logoutAllSessions`, `activateAccount` (invited staff), `changePassword` |
-| Directory | `hospitals`, `pharmacies`, `doctors`, `medications` | — |
+| Directory | `hospitals`, `pharmacies`, `doctors`, `medications`, `myHospitals` | — |
 | Patients | `findPatient(nationalId)`, `patientRecord`, `myRecord`, `patientsSharedWithMe` | `registerPatientAtIntake`, `updateMyProfile`, `updatePatientDemographics` |
-| Consent | `myConsents`, `myAccessLog` | `grantConsent`, `revokeConsent`, `breakGlass` |
-| Clinical | (through the record) | `createEncounter`, `addDiagnosis`, `updateDiagnosisStatus`, `recordAllergy`, `addChronicCondition`, `orderLab`, `recordLabResults` |
-| Prescriptions | `prescriptionByCode` (pharmacists) | `createPrescription`, `cancelPrescription`, `dispensePrescription` |
+| Consent | `myConsents`, `myAccessLog`, `myEmergencyAccesses` (doctors) | `grantConsent`, `changeConsent`, `revokeConsent`, `breakGlass` |
+| Clinical | `hospitalLabOrders` (hospital staff and doctors) | `createEncounter`, `addDiagnosis`, `updateDiagnosisStatus`, `recordAllergy`, `addChronicCondition`, `orderLab`, `recordLabResults` |
+| Prescriptions | `prescriptionByCode` and `pharmacyDispensations` (pharmacists), `myIssuedPrescriptions` (doctors) | `createPrescription`, `cancelPrescription`, `dispensePrescription` |
 | Notifications | `myNotifications` | `markNotificationsRead` |
 | Administration | `users`, `breakGlassAccesses`, `auditEvents`, `verifyAuditChain` | `createHospital`, `createPharmacy`, `createDepartment`, `createMedication`, `createStaffAccount`, `setUserStatus`, `addDoctorToHospital`, `removeDoctorFromHospital`, `reviewBreakGlass` |
 
 ## Main flows
+
+**Changing what a patient shares.** `changeConsent(id, scopes, expiresAt)` replaces an active
+consent with a new one for the same doctor, hospital or pharmacy, in one transaction: the old one
+is closed (`revokedAt`) and the new one starts at the same moment, so there is never a gap where
+nothing is shared, or an overlap where both count. The patient's history keeps both. It returns
+the new consent. A consent that was already stopped or has ended gives `CONFLICT` (share again
+with `grantConsent` instead); someone else's gives `NOT_FOUND`. The recipient is notified only
+when sections were added. `expiresAt: null` means "until the patient stops it".
 
 **Staff accounts.** An admin runs `createStaffAccount`, and the person gets a 6-digit code by email.
 They call `activateAccount(email, code, password)`, which sets their own password and signs them
@@ -86,12 +105,16 @@ exact match only, and every search is audited.
    - the patient's name, age and gender
    - alerts for allergies to the medicines on it
    - `signatureValid`, which is false if anything on the prescription was changed after it was issued
+   - `dispensations`: earlier handovers, oldest first (another pharmacy's are named by pharmacy only)
 4. `dispensePrescription` can be called several times for partial dispensing.
+5. `pharmacyDispensations` is the pharmacy's own register of handovers, newest first.
 
 The server refuses to dispense an expired, cancelled or fully dispensed prescription, or one whose
 signature no longer matches. The patient is notified at each step.
 
-**Lab results.** For a test with a file:
+**Lab results.** `hospitalLabOrders` is the lab's work list: tests ordered at the caller's
+hospitals and not yet resulted, oldest first, only for patients whose lab results the caller may
+read (each patient listed is audited as a lab read). For a test with a file:
 1. Upload the file with `category=labs`.
 2. Call `recordLabResults` with the returned `fileId`, plus `labReportId` to complete an order (or `testName` for a new report).
 3. The patient is notified.

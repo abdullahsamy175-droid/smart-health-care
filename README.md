@@ -120,6 +120,44 @@ http://localhost:5173/design while `npm run dev` runs to see every component wit
 switch the role's navigation, and preview right-to-left. That page exists only in development.
 Fonts (Noto Sans and Noto Sans Arabic) are bundled with the app; nothing loads from outside.
 
+**Patient portal** (sign in as Sara Ali from the demo list):
+
+| Page | Shows |
+|---|---|
+| `/patient` | My record: identity, allergy and condition alerts, contact details (editable), visits, diagnoses, lab results (PDF download), allergies, long-term conditions, files |
+| `/patient/sharing` | Who can see which parts of the record; share with a doctor, hospital or pharmacy, change what they see or until when, stop sharing; past sharing |
+| `/patient/access-log` | Who else opened or added to the record, when, and what allowed it; emergency access is called out |
+| `/patient/prescriptions` | Codes to show at a pharmacy, then past prescriptions with what was collected |
+| `/notifications` | Every role's notifications; opening the page marks them read. The bell's count is re-checked on each page change, never on a timer, so an idle tab still signs out after 30 minutes |
+
+**Doctor dashboard** (sign in as Dr Karim Fathy or Dr Amal Hassan from the demo list; National IDs
+to search are in [docs/SEED.md](docs/SEED.md)):
+
+| Page | Shows |
+|---|---|
+| `/doctor` | Find a patient by National ID (also from the top bar); everyone who shares their record with you |
+| `/doctor/patients/:id` | The record you may see: alerts, visits, diagnoses, prescriptions, labs, allergies, conditions, files; record a visit, add a diagnosis |
+| `/doctor/patients/:id/prescribe` | Write a prescription with allergy and duplicate warnings; the server's safety check can be overridden only with a reason |
+| `/doctor/prescriptions` | Prescriptions you wrote, with cancel while not collected |
+| `/doctor/emergency` | Open a record without consent in an emergency, with a reason and a time limit; your past uses and their review |
+
+**Pharmacy dashboard** (sign in as Omar Farouk from the demo list; `npm run db:seed` prints
+prescription codes to try):
+
+| Page | Shows |
+|---|---|
+| `/pharmacy` | Type the code the patient shows: that prescription only, the patient to check, allergy alerts, what was given before; dispense all or part |
+| `/pharmacy/history` | Your pharmacy's dispensing register, newest first |
+
+**Hospital staff dashboard** (sign in as Mona Records or Ahmed Lab, Nile Valley, from the demo list):
+
+| Page | Shows |
+|---|---|
+| `/hospital` | Find a patient by National ID; register someone not yet registered, with their in-person agreement |
+| `/hospital/patients` | Patients who share their record with the hospital |
+| `/hospital/patients/:id` | Their visits, lab results and files; record a visit, upload a document, edit contact details |
+| `/hospital/lab` | Tests ordered at the hospital and waiting for results; enter results and attach the lab's report |
+
 ## Data rules
 
 Synthetic data only. Never put real National IDs or patient data in the database, seeds, tests or screenshots.

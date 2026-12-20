@@ -1,0 +1,1 @@
+ALTER TYPE "public"."audit_action" ADD VALUE 'consent_changed' BEFORE 'break_glass';

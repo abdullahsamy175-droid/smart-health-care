@@ -1,5 +1,5 @@
 import * as directory from '../../services/directory.js';
-import { type GraphQLContext, requireAuth } from '../context.js';
+import { caller, type GraphQLContext, requireAuth } from '../context.js';
 
 export const directoryTypeDefs = /* GraphQL */ `
   type Hospital {
@@ -69,6 +69,8 @@ export const directoryTypeDefs = /* GraphQL */ `
     doctors(filter: DoctorFilter): [Doctor!]!
     "The medicine catalogue."
     medications(filter: DirectoryFilter): [Medication!]!
+    "The hospitals you work at (doctors and hospital staff); empty for everyone else."
+    myHospitals: [Hospital!]!
   }
 `;
 
@@ -79,6 +81,7 @@ export const directoryResolvers = {
     pharmacies: (_: unknown, a: { filter?: unknown }, ctx: Ctx) => (requireAuth(ctx), directory.listPharmacies(a.filter)),
     doctors: (_: unknown, a: { filter?: unknown }, ctx: Ctx) => (requireAuth(ctx), directory.listDoctors(a.filter)),
     medications: (_: unknown, a: { filter?: unknown }, ctx: Ctx) => (requireAuth(ctx), directory.listMedications(a.filter)),
+    myHospitals: async (_: unknown, __: unknown, ctx: Ctx) => directory.hospitalsByIds((await caller(ctx)).actor.hospitalIds),
   },
   Hospital: {
     departments: (h: { id: string }) => directory.departmentsOf(h.id),

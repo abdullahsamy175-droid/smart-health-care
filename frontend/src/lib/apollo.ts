@@ -2,6 +2,20 @@ import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/clien
 import { from, mergeMap, of, type Observable } from 'rxjs';
 import { endSession, getSession, noteServerTouch, reasonFromServer, refreshSession } from '../auth/session';
 
+/**
+ * A record has no id of its own: it is one patient's, so patientId identifies it. Without this,
+ * the doctor's "what may I see" query and the record query (different fields of the same
+ * patientRecord) would replace each other in the cache and refetch in a loop.
+ */
+export function createCache() {
+  return new InMemoryCache({
+    typePolicies: {
+      PatientRecord: { keyFields: ['patientId'] },
+      Demographics: { keyFields: ['patientId'] },
+    },
+  });
+}
+
 /** Sign-in operations carry no access token (and must not trigger a refresh). */
 const PUBLIC_OPERATIONS = new Set(['Login', 'RefreshSession', 'RegisterPatient', 'VerifyEmail', 'ResendVerificationCode', 'ActivateAccount', 'Health']);
 
@@ -63,6 +77,6 @@ export const authLink = new ApolloLink((operation, forward) => {
 export function createApolloClient(uri = '/graphql') {
   return new ApolloClient({
     link: ApolloLink.from([authLink, new HttpLink({ uri, credentials: 'same-origin' })]),
-    cache: new InMemoryCache(),
+    cache: createCache(),
   });
 }

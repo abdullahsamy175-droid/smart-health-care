@@ -106,6 +106,23 @@ export const clinicalTypeDefs = /* GraphQL */ `
     results: [LabResultInput!]
   }
 
+  "A lab test waiting for results at your hospital."
+  type LabOrder {
+    labReport: LabReport!
+    "Only when you may read the patient's personal details"
+    patientName: String
+    "The doctor who ordered it"
+    orderedBy: String
+  }
+
+  extend type Query {
+    """
+    Hospital staff and doctors: tests ordered at your hospitals and not yet resulted, oldest
+    first, for patients whose lab results you may read. Each patient shown is audited.
+    """
+    hospitalLabOrders: [LabOrder!]!
+  }
+
   extend type Mutation {
     "Doctors and hospital staff (encounters write access)."
     createEncounter(input: CreateEncounterInput!): Encounter!
@@ -125,6 +142,9 @@ type Ctx = GraphQLContext;
 type In = { input: unknown };
 
 export const clinicalResolvers = {
+  Query: {
+    hospitalLabOrders: async (_: unknown, __: unknown, ctx: Ctx) => clinical.hospitalLabOrders(await caller(ctx, 'lab:upload_result')),
+  },
   Mutation: {
     createEncounter: async (_: unknown, a: In, ctx: Ctx) => clinical.createEncounter(await caller(ctx, 'encounter:create'), a.input),
     addDiagnosis: async (_: unknown, a: In, ctx: Ctx) => clinical.addDiagnosis(await caller(ctx, 'diagnosis:create'), a.input),

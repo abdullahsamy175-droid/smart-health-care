@@ -1,4 +1,4 @@
-import { RECORD_CATEGORIES, readableCategories, type RecordCategory } from '../../services/authz/policy.js';
+import { activeBreakGlassUntil, RECORD_CATEGORIES, readableCategories, type RecordCategory } from '../../services/authz/policy.js';
 import * as patientsService from '../../services/patients/service.js';
 import * as read from '../../services/records/read.js';
 import { notFound, paging as pagingSchema, parseInput, uuid } from '../../services/shared/validation.js';
@@ -59,6 +59,8 @@ export const recordsTypeDefs = /* GraphQL */ `
     notes: String
     doctorId: ID!
     doctorName: String!
+    "True when the signed-in doctor made this diagnosis (only they can change its status)"
+    mine: Boolean!
   }
 
   type Allergy {
@@ -143,6 +145,8 @@ export const recordsTypeDefs = /* GraphQL */ `
     cancelledAt: DateTime
     cancelReason: String
     items: [PrescriptionItem!]!
+    "True when the signed-in doctor wrote this prescription (only they can cancel it)"
+    mine: Boolean!
   }
 
   type FileInfo {
@@ -166,6 +170,8 @@ export const recordsTypeDefs = /* GraphQL */ `
   type PatientRecord {
     patientId: ID!
     accessibleSections: [RecordCategory!]!
+    "Doctors: when your emergency access to this record ends, if you are using it now"
+    emergencyAccessUntil: DateTime
     demographics: Demographics
     encounters(paging: Paging): [Encounter!]
     diagnoses(paging: Paging): [Diagnosis!]
@@ -184,6 +190,8 @@ export const recordsTypeDefs = /* GraphQL */ `
     accessibleSections: [RecordCategory!]!
     "Only when you may read demographics"
     demographics: Demographics
+    "Doctors: when your emergency access to this patient ends, if you are using it now"
+    emergencyAccessUntil: DateTime
   }
 
   type SharedPatient {
@@ -306,6 +314,7 @@ export const recordsResolvers = {
       const sections = await readableCategories(c.actor, root.patientId);
       return RECORD_CATEGORIES.filter((s) => sections.includes(s));
     },
+    emergencyAccessUntil: async (root: RecordRoot, _: unknown, ctx: Ctx) => activeBreakGlassUntil((await caller(ctx)).actor, root.patientId),
     demographics: section('demographics', (id) => read.loadDemographics(id)),
     encounters: section('encounters', (id, a) => read.loadEncounters(id, page(a))),
     diagnoses: section('diagnoses', (id, a) => read.loadDiagnoses(id, page(a))),
@@ -314,6 +323,16 @@ export const recordsResolvers = {
     labReports: section('labs', (id, a) => read.loadLabReports(id, page(a))),
     prescriptions: section('prescriptions', (id, a) => read.loadPrescriptions({ patientId: id }, page(a))),
     documents: section('documents', (id, a) => read.loadDocuments(id, page(a))),
+  },
+  PatientLookup: {
+    emergencyAccessUntil: async (root: { patientId: string | null }, _: unknown, ctx: Ctx) =>
+      root.patientId ? activeBreakGlassUntil((await caller(ctx)).actor, root.patientId) : null,
+  },
+  Diagnosis: {
+    mine: async (root: { doctorId: string }, _: unknown, ctx: Ctx) => (await ctx.actor()).doctorId === root.doctorId,
+  },
+  Prescription: {
+    mine: async (root: { doctorId: string }, _: unknown, ctx: Ctx) => (await ctx.actor()).doctorId === root.doctorId,
   },
   FileInfo: {
     downloadUrl: (f: { id: string }) => `/api/files/${f.id}`,

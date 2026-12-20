@@ -12,7 +12,7 @@ Changing any table below means changing the code **and** the expected tables in 
 | Permission | Patient | Doctor | Hospital staff | Pharmacist | Admin |
 |---|:-:|:-:|:-:|:-:|:-:|
 | `record:read_own` – read own record | ✓ | | | | |
-| `consent:manage_own` – grant / revoke access | ✓ | | | | |
+| `consent:manage_own` – grant / change / revoke access | ✓ | | | | |
 | `emergency_card:manage_own` – QR emergency card | ✓ | | | | |
 | `appointment:book_own` | ✓ | | | | |
 | `access_log:read_own` – who viewed my record | ✓ | | | | |
@@ -68,7 +68,7 @@ audit logs and break-glass events.
 | **Prescription code** | The pharmacist the patient hands the code to | That one prescription, the patient's name, age and gender, and allergy alerts for the medicines on it | The prescription is dispensed, cancelled or expired |
 
 - Consent can never widen a role: a pharmacy given `diagnoses` still cannot read diagnoses.
-- Revoking a consent takes effect on the next request.
+- Revoking or changing a consent takes effect on the next request. A change (`changeConsent`) closes the old consent and opens the new one in one transaction, so access never lapses or doubles in between.
 - Break-glass requires a reason (at least 10 characters), is time-limited, is always audited (Step 2.6) and reviewed by an admin.
 - Time windows are checked against the database clock. A consent or emergency access counts from the moment it is created, with one minute of slack on its start time. Without it, a backwards clock correction (measured at up to ~200 ms under Docker) could briefly refuse a consent the patient has just given. A start time hours or days ahead is still ignored, and expiry is exact.
 
@@ -92,4 +92,13 @@ audit logs and break-glass events.
 - **Prescription codes as consent.** Handing a code to a pharmacist is consent for that one
   prescription only. Codes have 60 random bits, so they can't be guessed, and every lookup is
   audited, including codes that match nothing.
+  With the prescription the pharmacist sees when and where it was dispensed before. For another
+  pharmacy's handovers they see only the pharmacy's name, not its pharmacist or notes.
+- **The pharmacy's dispensing register.** `pharmacyDispensations` lists what the pharmacist's own
+  pharmacy handed over: the patient's name, the code and what was given, which the pharmacy
+  already saw when the code was presented. Nothing more of the record. Opening it is audited.
+- **The hospital lab's queue.** `hospitalLabOrders` lists tests ordered at the caller's hospital
+  that are waiting for results, only for patients whose lab results the caller may read now; the
+  patient's name only when personal details are shared too. Each patient listed is audited as a
+  lab read, as if their lab results had been opened.
 - **Admins.** Admins see who opened emergency access and the reason given, never clinical content.

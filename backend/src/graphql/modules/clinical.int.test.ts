@@ -1,12 +1,12 @@
 import { readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../../db/client.js';
-import { auditLogs, files, prescriptionItems, prescriptions } from '../../db/schema/index.js';
+import { auditLogs, files, pharmacies, prescriptionDispensations, prescriptionItems, prescriptions } from '../../db/schema/index.js';
 import { verifyAuditChain } from '../../services/audit/index.js';
-import { buildWorld, type World } from '../../test/fixtures.js';
+import { buildWorld, syntheticNid, type World } from '../../test/fixtures.js';
 import { firstErrorCode, firstErrorReason, resetDatabase, startTestServer, type TestServer } from '../../test/helpers.js';
 
 let api: TestServer;
@@ -318,5 +318,167 @@ describe('files', () => {
     const r = await download(w.staff.token, up.body.id);
     expect(r.status).toBe(409);
     expect(JSON.parse(r.bytes.toString()).error.reason).toBe('FILE_CORRUPTED');
+  });
+});
+
+// ── What the doctor dashboard reads ──────────────────────────────────────
+describe('doctor dashboard', () => {
+  const ISSUED = `{ myIssuedPrescriptions { patientName prescription { id patientId mine status } } }`;
+  const items = () => [{ medicationId: w.meds.paracetamol, dosage: '1 tablet', frequency: 'every 8 hours', quantity: 20 }];
+
+  it('lists the prescriptions a doctor wrote, only while the patient still shares them, and marks them as theirs', async () => {
+    const grant = await api.gql(
+      `mutation($i: GrantConsentInput!) { grantConsent(input: $i) { id } }`,
+      { i: { granteeType: 'doctor', granteeId: w.doctorBId, scopes: ['demographics', 'prescriptions'] } },
+      { token: w.patient1.token },
+    );
+    const made = await api.gql(`mutation($i: CreatePrescriptionInput!) { createPrescription(input: $i) { prescription { id mine } } }`, { i: { patientId: w.p1, items: items() } }, { token: w.docB.token });
+    expect(made.data!.createPrescription.prescription.mine).toBe(true);
+
+    const list = await api.gql(ISSUED, {}, { token: w.docB.token });
+    expect(list.errors).toBeUndefined();
+    expect(list.data!.myIssuedPrescriptions).toEqual([
+      { patientName: 'Sara Ali', prescription: { id: made.data!.createPrescription.prescription.id, patientId: w.p1, mine: true, status: 'issued' } },
+    ]);
+    const reads = await db.select().from(auditLogs).where(eq(auditLogs.patientId, w.p1));
+    expect(reads.map((r) => r.details)).toContainEqual({ section: 'prescriptions', basis: 'consent', view: 'issued_by_me' });
+
+    // Another doctor reading the same prescription through the patient's record: not theirs.
+    await share(w.patient1.token, 'doctor', w.doctorAId, ['prescriptions']);
+    const other = await api.gql(`query($p: ID!) { patientRecord(patientId: $p) { prescriptions { mine } } }`, { p: w.p1 }, { token: w.docA.token });
+    expect(other.data!.patientRecord.prescriptions).toEqual([{ mine: false }]);
+    expect((await api.gql(ISSUED, {}, { token: w.docA.token })).data!.myIssuedPrescriptions).toEqual([]);
+
+    // The patient stops sharing: the list is empty at once.
+    await api.gql(`mutation($id: ID!) { revokeConsent(id: $id) { id } }`, { id: grant.data!.grantConsent.id }, { token: w.patient1.token });
+    expect((await api.gql(ISSUED, {}, { token: w.docB.token })).data!.myIssuedPrescriptions).toEqual([]);
+    expect(firstErrorCode(await api.gql(ISSUED, {}, { token: w.pharm.token }))).toBe('FORBIDDEN');
+  });
+
+  it('shows a doctor their own emergency accesses and when the current one ends', async () => {
+    const LOOK = `query($n: String!) { findPatient(nationalId: $n) { accessibleSections emergencyAccessUntil } }`;
+    const MINE = `{ myEmergencyAccesses { patientId patientName reason active reviewOutcome } }`;
+    const nid = syntheticNid(2, 'male');
+    expect((await api.gql(LOOK, { n: nid }, { token: w.docB.token })).data!.findPatient).toEqual({ accessibleSections: [], emergencyAccessUntil: null });
+    expect((await api.gql(MINE, {}, { token: w.docB.token })).data!.myEmergencyAccesses).toEqual([]);
+
+    const bg = await api.gql(`mutation($p: ID!) { breakGlass(patientId: $p, reason: "Unconscious patient brought to the emergency room", durationMinutes: 30) { expiresAt } }`, { p: w.p2 }, { token: w.docB.token });
+    const until = bg.data!.breakGlass.expiresAt;
+    const look = await api.gql(LOOK, { n: nid }, { token: w.docB.token });
+    expect(look.data!.findPatient.accessibleSections).toHaveLength(8);
+    expect(new Date(look.data!.findPatient.emergencyAccessUntil).getTime()).toBe(new Date(until).getTime());
+    const rec = await api.gql(`query($p: ID!) { patientRecord(patientId: $p) { emergencyAccessUntil } }`, { p: w.p2 }, { token: w.docB.token });
+    expect(new Date(rec.data!.patientRecord.emergencyAccessUntil).getTime()).toBe(new Date(until).getTime());
+
+    expect((await api.gql(MINE, {}, { token: w.docB.token })).data!.myEmergencyAccesses).toEqual([
+      { patientId: w.p2, patientName: 'Youssef Adel', reason: 'Unconscious patient brought to the emergency room', active: true, reviewOutcome: null },
+    ]);
+    // Once it has ended, the doctor keeps the history but no longer sees who it was.
+    await db.execute(sql`update break_glass_accesses set started_at = now() - interval '2 hours', expires_at = now() - interval '1 hour'`);
+    expect((await api.gql(MINE, {}, { token: w.docB.token })).data!.myEmergencyAccesses).toMatchObject([{ patientName: null, active: false }]);
+    expect((await api.gql(LOOK, { n: nid }, { token: w.docB.token })).data!.findPatient.emergencyAccessUntil).toBeNull();
+
+    // Nobody else sees it; only doctors can ask.
+    expect((await api.gql(MINE, {}, { token: w.docA.token })).data!.myEmergencyAccesses).toEqual([]);
+    expect(firstErrorCode(await api.gql(MINE, {}, { token: w.staff.token }))).toBe('FORBIDDEN');
+  });
+
+  it('myHospitals lists where a doctor or staff member works', async () => {
+    const Q = `{ myHospitals { name } }`;
+    expect((await api.gql(Q, {}, { token: w.docA.token })).data!.myHospitals).toEqual([{ name: 'Nile General' }]);
+    expect((await api.gql(Q, {}, { token: w.docB.token })).data!.myHospitals).toEqual([]);
+    expect((await api.gql(Q, {}, { token: w.staff.token })).data!.myHospitals).toEqual([{ name: 'Nile General' }]);
+    expect((await api.gql(Q, {}, { token: w.patient1.token })).data!.myHospitals).toEqual([]);
+  });
+});
+
+describe('pharmacy dashboard', () => {
+  const LOOKUP = `query($c: String!) { prescriptionByCode(code: $c) {
+    prescription { id items { id } }
+    dispensations { pharmacyName byYourPharmacy dispensedBy notes items { genericName strength quantity } }
+  } }`;
+  const REGISTER = `{ pharmacyDispensations { dispensedBy publicCode patientName prescriptionStatus notes items { genericName quantity } } }`;
+
+  it('shows earlier handovers and the pharmacy’s own register, naming other pharmacies’ staff to no one', async () => {
+    await share(w.patient1.token, 'doctor', w.doctorBId, ['prescriptions']);
+    const created = await api.gql(
+      `mutation($i: CreatePrescriptionInput!) { createPrescription(input: $i) { prescription { publicCode items { id } } } }`,
+      { i: { patientId: w.p1, items: [{ medicationId: w.meds.paracetamol, dosage: '1 tablet', frequency: 'every 8 hours', quantity: 20 }] } },
+      { token: w.docB.token },
+    );
+    const { publicCode, items } = created.data!.createPrescription.prescription;
+    const itemId = items[0].id as string;
+
+    // Another pharmacy handed over 5 first (written straight to the table: the world has one pharmacy).
+    const [other] = await db.insert(pharmacies).values({ name: 'Sea Breeze Pharmacy', licenseNumber: 'P-002', governorate: 'Alexandria', city: 'Smouha' }).returning();
+    const [rx] = await db.select({ id: prescriptions.id }).from(prescriptions).where(eq(prescriptions.publicCode, publicCode));
+    await db.insert(prescriptionDispensations).values({ prescriptionId: rx!.id, pharmacyId: other!.id, dispensedBy: w.pharm.userId, items: [{ prescriptionItemId: itemId, quantity: 5 }], notes: 'their note' });
+    await db.update(prescriptionItems).set({ dispensedQuantity: 5 }).where(eq(prescriptionItems.id, itemId));
+    await db.update(prescriptions).set({ status: 'partially_dispensed' }).where(eq(prescriptions.id, rx!.id));
+
+    const d = await api.gql(
+      `mutation($c: String!, $items: [DispenseItemInput!]!, $n: String) { dispensePrescription(code: $c, items: $items, notes: $n) { prescription { status } } }`,
+      { c: publicCode, items: [{ prescriptionItemId: itemId, quantity: 10 }], n: '10 now, 5 next week' },
+      { token: w.pharm.token },
+    );
+    expect(d.errors).toBeUndefined();
+
+    const look = await api.gql(LOOKUP, { c: publicCode }, { token: w.pharm.token });
+    expect(look.data!.prescriptionByCode.dispensations).toEqual([
+      { pharmacyName: 'Sea Breeze Pharmacy', byYourPharmacy: false, dispensedBy: null, notes: null, items: [{ genericName: 'Paracetamol', strength: '500 mg', quantity: 5 }] },
+      { pharmacyName: 'Lotus Pharmacy', byYourPharmacy: true, dispensedBy: 'Omar Pharmacist', notes: '10 now, 5 next week', items: [{ genericName: 'Paracetamol', strength: '500 mg', quantity: 10 }] },
+    ]);
+
+    // The register lists only this pharmacy's own handover, and viewing it is audited.
+    const reg = await api.gql(REGISTER, {}, { token: w.pharm.token });
+    expect(reg.data!.pharmacyDispensations).toEqual([
+      { dispensedBy: 'Omar Pharmacist', publicCode, patientName: 'Sara Ali', prescriptionStatus: 'partially_dispensed', notes: '10 now, 5 next week', items: [{ genericName: 'Paracetamol', quantity: 10 }] },
+    ]);
+    const logged = await db.select().from(auditLogs).where(eq(auditLogs.entityType, 'dispensing_register'));
+    expect(logged).toHaveLength(1);
+
+    expect(firstErrorCode(await api.gql(REGISTER, {}, { token: w.docB.token }))).toBe('FORBIDDEN');
+    expect(firstErrorCode(await api.gql(REGISTER, {}, { token: w.patient1.token }))).toBe('FORBIDDEN');
+  });
+});
+
+describe('hospital lab queue', () => {
+  const QUEUE = `{ hospitalLabOrders { patientName orderedBy labReport { id patientId testName status hospitalName } } }`;
+  const ORDER = `mutation($i: OrderLabInput!) { orderLab(input: $i) { id } }`;
+
+  it('lists open orders at the hospital for patients whose labs may be read, until they are resulted', async () => {
+    // Sara shares everything with Nile General; Youssef shares only with Dr Amal herself.
+    await share(w.patient1.token, 'hospital', w.hospitalId);
+    await share(w.patient2.token, 'doctor', w.doctorAId);
+    const sara = await api.gql(ORDER, { i: { patientId: w.p1, testName: 'Complete blood count', hospitalId: w.hospitalId } }, { token: w.docA.token });
+    const youssef = await api.gql(ORDER, { i: { patientId: w.p2, testName: 'HbA1c', hospitalId: w.hospitalId } }, { token: w.docA.token });
+    expect(sara.errors).toBeUndefined();
+    expect(youssef.errors).toBeUndefined();
+    // Not ordered at a hospital: never in any lab's queue.
+    await api.gql(ORDER, { i: { patientId: w.p1, testName: 'Ferritin' } }, { token: w.docA.token });
+
+    const staffView = await api.gql(QUEUE, {}, { token: w.staff.token });
+    expect(staffView.errors).toBeUndefined();
+    expect(staffView.data!.hospitalLabOrders).toEqual([
+      { patientName: 'Sara Ali', orderedBy: 'Dr Amal Hassan', labReport: { id: sara.data!.orderLab.id, patientId: w.p1, testName: 'Complete blood count', status: 'ordered', hospitalName: 'Nile General' } },
+    ]);
+    // The doctor sees both: Youssef shares with her directly.
+    const doctorView = await api.gql(QUEUE, {}, { token: w.docA.token });
+    expect(doctorView.data!.hospitalLabOrders.map((o: { labReport: { testName: string } }) => o.labReport.testName)).toEqual(['Complete blood count', 'HbA1c']);
+
+    // Each patient shown is audited as a lab read.
+    const reads = await db.select().from(auditLogs).where(and(eq(auditLogs.patientId, w.p1), eq(auditLogs.action, 'read')));
+    expect(reads.some((r) => (r.details as Record<string, unknown>).view === 'lab_queue')).toBe(true);
+
+    const done = await api.gql(
+      `mutation($i: RecordLabResultsInput!) { recordLabResults(input: $i) { status } }`,
+      { i: { patientId: w.p1, labReportId: sara.data!.orderLab.id, results: [{ analyte: 'Haemoglobin', value: '12.9', unit: 'g/dL', referenceRange: '12-15.5', flag: 'normal' }] } },
+      { token: w.staff.token },
+    );
+    expect(done.data!.recordLabResults.status).toBe('completed');
+    expect((await api.gql(QUEUE, {}, { token: w.staff.token })).data!.hospitalLabOrders).toEqual([]);
+
+    expect(firstErrorCode(await api.gql(QUEUE, {}, { token: w.docB.token }))).toBe('FORBIDDEN'); // no hospital
+    expect(firstErrorCode(await api.gql(QUEUE, {}, { token: w.pharm.token }))).toBe('FORBIDDEN');
   });
 });

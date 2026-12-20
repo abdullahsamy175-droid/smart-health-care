@@ -54,14 +54,33 @@ app account.
 
 | Patient | Shows |
 |---|---|
-| Sara Ali | Asthma; severe amoxicillin allergy; shares her record with Nile Valley and part of it with Dr Karim; one prescription dispensed, one ready |
+| Sara Ali | Asthma; severe amoxicillin allergy; shares her record with Nile Valley and part of it with Dr Karim; one prescription dispensed, one ready; a blood count and thyroid test ordered by Dr Karim, waiting in the Nile Valley lab's queue |
 | Youssef Adel | Diabetes and hypertension; a lab report with a PDF and flagged results; a prescription partly dispensed (one medicine out of stock) |
 | Mariam Khaled | Bronchitis; a prescription cancelled for a wrong dose and reissued |
 | Mahmoud Ibrahim | Atrial fibrillation on warfarin; ibuprofen allergy. Brought unconscious to Nile Valley, where Dr Nour used emergency access. The admin reviewed it as justified, and Mahmoud sees it in his access log and notifications |
 | Fatma Hassan | Gave Dr Karim access, then revoked it |
 | Omar Sherif | A new account with an empty record |
 | Hoda Samir | Registered at the Alexandria desk first, then signed up with the same National ID, so her account was linked to that record |
-| Ali Mostafa (no account) | Chest pain at the emergency department. He has a life-threatening aspirin allergy, and Dr Nour overrode the safety warning with a reason; the pharmacist sees the allergy alert |
+| Ali Mostafa (no account) | Chest pain at the emergency department. He has a life-threatening aspirin allergy, and Dr Nour overrode the safety warning with a reason; the pharmacist sees the allergy alert. A repeat troponin test is waiting in the Nile Valley lab's queue |
+
+### National IDs to search
+
+Generated, not real: century, birth date, birth governorate, a 9xx serial, the sex digit, and a
+fixed last digit 7 (not a real check digit). They stay the same on every seed.
+
+| Patient | National ID |
+|---|---|
+| Sara Ali | 29003140190127 |
+| Youssef Adel | 28507022190217 |
+| Mariam Khaled | 29811200290327 |
+| Mahmoud Ibrahim | 25801091290417 |
+| Fatma Hassan | 27205300190527 |
+| Omar Sherif | 30109172190617 |
+| Ali Mostafa | 26612050190717 |
+| Hoda Samir | 28004220290827 |
+
+As Dr Karim: Sara, Youssef, Fatma and Ali Mostafa are shared with him (Fatma and Ali through Nile
+Valley); Mahmoud is not, so searching for him offers emergency access.
 
 ### Prescription codes
 

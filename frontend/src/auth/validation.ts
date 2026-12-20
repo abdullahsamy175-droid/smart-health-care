@@ -38,6 +38,13 @@ export function nationalIdProblem(raw: string, today = new Date()): NationalIdPr
   return undefined;
 }
 
+/** Birth date (YYYY-MM-DD) and sex as the National ID records them; call only on a valid ID. */
+export function nationalIdInfo(raw: string): { birthDate: string; gender: 'male' | 'female' } {
+  const id = normalizeDigits(raw);
+  const year = (id[0] === '2' ? 1900 : 2000) + Number(id.slice(1, 3));
+  return { birthDate: `${year}-${id.slice(3, 5)}-${id.slice(5, 7)}`, gender: Number(id[12]) % 2 === 1 ? 'male' : 'female' };
+}
+
 export function emailProblem(raw: string): 'emailMissing' | 'emailInvalid' | undefined {
   const email = raw.trim();
   if (!email) return 'emailMissing';
@@ -58,4 +65,14 @@ export function codeProblem(raw: string): 'codeMissing' | 'codeFormat' | undefin
   const code = normalizeDigits(raw);
   if (!code) return 'codeMissing';
   return /^\d{6}$/.test(code) ? undefined : 'codeFormat';
+}
+
+/** A phone number as the API stores it: digits with an optional leading +. */
+export function normalizePhone(raw: string): string {
+  return normalizeDigits(raw).replace(/[()]/g, '');
+}
+
+export function phoneProblem(raw: string): 'phoneInvalid' | undefined {
+  const value = normalizePhone(raw);
+  return !value || /^\+?\d{8,15}$/.test(value) ? undefined : 'phoneInvalid';
 }

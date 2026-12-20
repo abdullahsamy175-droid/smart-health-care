@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { RegisterPatientMutation } from '../../auth/documents';
-import { emailProblem, nationalIdProblem, newPasswordProblem, normalizeDigits } from '../../auth/validation';
+import { emailProblem, nationalIdProblem, newPasswordProblem, normalizeDigits, normalizePhone, phoneProblem } from '../../auth/validation';
 import { readError } from '../../lib/errors';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Button';
@@ -38,7 +38,8 @@ export function RegisterPage() {
     const nid = nationalIdProblem(values.nationalId);
     const email = emailProblem(values.email);
     const password = newPasswordProblem(values.password);
-    const phone = values.phone.trim() && !/^\+?[\d\s()-]{8,20}$/.test(values.phone.trim()) ? t('auth.errors.phoneInvalid') : undefined;
+    const phoneError = phoneProblem(values.phone);
+    const phone = phoneError && t(`auth.errors.${phoneError}`);
     return {
       nationalId: nid && t(`auth.errors.${nid}`),
       firstName: values.firstName.trim() ? undefined : t('auth.errors.firstNameMissing'),
@@ -65,7 +66,7 @@ export function RegisterPage() {
             firstName: values.firstName.trim(),
             lastName: values.lastName.trim(),
             email: values.email.trim(),
-            phone: values.phone.trim() || undefined,
+            phone: normalizePhone(values.phone) || undefined,
             password: values.password,
             consentToDataAggregation: values.consentToDataAggregation,
           },

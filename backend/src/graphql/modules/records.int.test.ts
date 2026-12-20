@@ -161,6 +161,39 @@ describe('consents', () => {
     expect(list.data).toEqual({ active: [], all: [{ status: 'revoked' }] });
   });
 
+  it('change → narrows or widens in one step, keeps the history, notifies only on more', async () => {
+    const CHANGE = `mutation($id: ID!, $s: [RecordCategory!]!, $e: DateTime) { changeConsent(id: $id, scopes: $s, expiresAt: $e) { id scopes status expiresAt granteeName } }`;
+    const g = await api.gql(GRANT, { i: { granteeType: 'doctor', granteeId: w.doctorBId, scopes: ['prescriptions', 'diagnoses', 'allergies'] } }, { token: w.patient1.token });
+    const oldId = g.data!.grantConsent.id;
+
+    const narrow = await api.gql(CHANGE, { id: oldId, s: ['allergies'] }, { token: w.patient1.token });
+    expect(narrow.errors).toBeUndefined();
+    expect(narrow.data!.changeConsent).toMatchObject({ scopes: ['allergies'], status: 'active', granteeName: 'Dr Karim Fathy', expiresAt: null });
+    expect((await api.gql(RECORD, { p: w.p1 }, { token: w.docB.token })).data!.patientRecord.accessibleSections).toEqual(['allergies']);
+    const list = await api.gql(`{ active: myConsents { id } all: myConsents(includeInactive: true) { id status } }`, {}, { token: w.patient1.token });
+    expect(list.data!.active).toEqual([{ id: narrow.data!.changeConsent.id }]);
+    expect(list.data!.all).toContainEqual({ id: oldId, status: 'revoked' });
+
+    // Only the original grant notified the doctor; narrowing told them nothing.
+    const notesAfterNarrow = await api.gql(`{ myNotifications { title } }`, {}, { token: w.docB.token });
+    expect(notesAfterNarrow.data!.myNotifications).toHaveLength(1);
+
+    const until = new Date(Date.now() + 7 * 86_400_000).toISOString();
+    const widen = await api.gql(CHANGE, { id: narrow.data!.changeConsent.id, s: ['allergies', 'labs'], e: until }, { token: w.patient1.token });
+    expect(widen.data!.changeConsent).toMatchObject({ scopes: ['labs', 'allergies'], expiresAt: until });
+    const notes = await api.gql(`{ myNotifications { title body } }`, {}, { token: w.docB.token });
+    expect(notes.data!.myNotifications[0]).toEqual({ title: 'A patient shared more of their record with you', body: 'You can now also see: labs.' });
+
+    // The replaced consent can't be changed again; someone else's can't be seen; empty is refused.
+    expect(firstErrorCode(await api.gql(CHANGE, { id: oldId, s: ['labs'] }, { token: w.patient1.token }))).toBe('CONFLICT');
+    expect(firstErrorCode(await api.gql(CHANGE, { id: widen.data!.changeConsent.id, s: ['labs'] }, { token: w.patient2.token }))).toBe('NOT_FOUND');
+    expect(firstErrorCode(await api.gql(CHANGE, { id: widen.data!.changeConsent.id, s: [] }, { token: w.patient1.token }))).toBe('BAD_USER_INPUT');
+
+    const changes = await db.select().from(auditLogs).where(eq(auditLogs.action, 'consent_changed')).orderBy(asc(auditLogs.id));
+    expect(changes.map((c) => (c.details as { replaces: string }).replaces)).toEqual([oldId, narrow.data!.changeConsent.id]);
+    expect((await verifyAuditChain()).valid).toBe(true);
+  });
+
   it('a pharmacy given diagnoses still cannot read them (role cap)', async () => {
     await api.gql(GRANT, { i: { granteeType: 'pharmacy', granteeId: w.pharmacyId, scopes: ['diagnoses', 'prescriptions'] } }, { token: w.patient1.token });
     const view = await api.gql(RECORD, { p: w.p1 }, { token: w.pharm.token });

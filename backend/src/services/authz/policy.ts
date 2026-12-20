@@ -220,6 +220,23 @@ export async function hasActiveBreakGlass(actor: ActorProfile, patientId: string
   return Boolean(row);
 }
 
+/** When this doctor's open emergency access to the patient ends (the latest, if several), or null. */
+export async function activeBreakGlassUntil(actor: ActorProfile, patientId: string): Promise<Date | null> {
+  if (actor.role !== 'doctor') return null;
+  const [row] = await db
+    .select({ until: sql<Date | null>`max(${breakGlassAccesses.expiresAt})`.mapWith((v: string | Date | null) => (v ? new Date(v) : null)) })
+    .from(breakGlassAccesses)
+    .where(
+      and(
+        eq(breakGlassAccesses.patientId, patientId),
+        eq(breakGlassAccesses.userId, actor.userId),
+        startedBy(breakGlassAccesses.startedAt, undefined),
+        gt(breakGlassAccesses.expiresAt, sql`now()`),
+      ),
+    );
+  return row?.until ?? null;
+}
+
 /** Gathers the facts from the database and decides. */
 export async function decidePatientAccess(
   actor: ActorProfile,

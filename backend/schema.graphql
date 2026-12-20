@@ -317,6 +317,11 @@ type Diagnosis {
   encounterId: ID
   icd10Code: String
   id: ID!
+
+  """
+  True when the signed-in doctor made this diagnosis (only they can change its status)
+  """
+  mine: Boolean!
   notes: String
   patientId: ID!
 
@@ -337,9 +342,32 @@ input DirectoryFilter {
   search: String
 }
 
+"""One handover at a pharmacy."""
+type Dispensation {
+  """True when your pharmacy dispensed it"""
+  byYourPharmacy: Boolean!
+  dispensedAt: DateTime!
+
+  """The pharmacist's name, for your own pharmacy only"""
+  dispensedBy: String
+  id: ID!
+  items: [DispensedItem!]!
+
+  """For your own pharmacy only"""
+  notes: String
+  pharmacyName: String!
+}
+
 input DispenseItemInput {
   prescriptionItemId: ID!
   quantity: Int!
+}
+
+type DispensedItem {
+  genericName: String!
+  prescriptionItemId: ID!
+  quantity: Int!
+  strength: String
 }
 
 type Doctor {
@@ -480,7 +508,25 @@ input IntakeInput {
   phone: String
 }
 
+"""A prescription the signed-in doctor wrote."""
+type IssuedPrescription {
+  """Only when you may read the patient's personal details"""
+  patientName: String
+  prescription: Prescription!
+}
+
 scalar JSON
+
+"""A lab test waiting for results at your hospital."""
+type LabOrder {
+  labReport: LabReport!
+
+  """The doctor who ordered it"""
+  orderedBy: String
+
+  """Only when you may read the patient's personal details"""
+  patientName: String
+}
 
 type LabReport {
   encounterId: ID
@@ -562,6 +608,12 @@ type Mutation {
   cancelPrescription(id: ID!, reason: String!): Prescription!
 
   """
+  Changes which parts an active consent covers, or when it ends. The old consent is revoked and
+  the returned one replaces it, in one step. The grantee is notified only if they can see more.
+  """
+  changeConsent(expiresAt: DateTime, id: ID!, scopes: [RecordCategory!]!): Consent!
+
+  """
   Checks the current password, sets a new one and signs out every other session.
   """
   changePassword(currentPassword: String!, newPassword: String!): Boolean!
@@ -639,6 +691,24 @@ type Mutation {
   verifyEmail(code: String!, email: String!): AuthPayload!
 }
 
+"""One of the signed-in doctor's own emergency accesses."""
+type MyEmergencyAccess {
+  """True until it expires"""
+  active: Boolean!
+  expiresAt: DateTime!
+  id: ID!
+  patientId: ID!
+
+  """Only while you may still read the patient's personal details"""
+  patientName: String
+  reason: String!
+
+  """justified or not_justified, with the reviewer's note"""
+  reviewOutcome: String
+  reviewedAt: DateTime
+  startedAt: DateTime!
+}
+
 type Notification {
   body: String!
   createdAt: DateTime!
@@ -683,6 +753,11 @@ type PatientLookup {
 
   """Only when you may read demographics"""
   demographics: Demographics
+
+  """
+  Doctors: when your emergency access to this patient ends, if you are using it now
+  """
+  emergencyAccessUntil: DateTime
   found: Boolean!
   hasAccount: Boolean
   patientId: ID
@@ -700,6 +775,11 @@ type PatientRecord {
   demographics: Demographics
   diagnoses(paging: Paging): [Diagnosis!]
   documents(paging: Paging): [FileInfo!]
+
+  """
+  Doctors: when your emergency access to this record ends, if you are using it now
+  """
+  emergencyAccessUntil: DateTime
   encounters(paging: Paging): [Encounter!]
   labReports(paging: Paging): [LabReport!]
   patientId: ID!
@@ -717,6 +797,20 @@ type Pharmacy {
   phone: String
 }
 
+"""A line of your pharmacy's dispensing register."""
+type PharmacyDispensation {
+  dispensedAt: DateTime!
+  dispensedBy: String!
+  id: ID!
+  items: [DispensedItem!]!
+  notes: String
+  patientName: String!
+
+  """The prescription's status now"""
+  prescriptionStatus: String!
+  publicCode: String!
+}
+
 type PharmacyPatient {
   age: Int!
   firstName: String!
@@ -730,6 +824,9 @@ What a pharmacist sees for a presented code: this prescription and nothing else 
 type PharmacyPrescription {
   """Allergies to medicines on this prescription only"""
   allergyAlerts: [AllergyAlert!]!
+
+  """Earlier handovers of this prescription, oldest first"""
+  dispensations: [Dispensation!]!
   patient: PharmacyPatient!
   prescription: Prescription!
 
@@ -749,6 +846,11 @@ type Prescription {
   id: ID!
   issuedAt: DateTime!
   items: [PrescriptionItem!]!
+
+  """
+  True when the signed-in doctor wrote this prescription (only they can cancel it)
+  """
+  mine: Boolean!
   notes: String
   patientId: ID!
 
@@ -805,6 +907,12 @@ type Query {
   health: Health!
 
   """
+  Hospital staff and doctors: tests ordered at your hospitals and not yet resulted, oldest
+  first, for patients whose lab results you may read. Each patient shown is audited.
+  """
+  hospitalLabOrders: [LabOrder!]!
+
+  """
   Active hospitals (any signed-in user; used to choose who to share records with).
   """
   hospitals(filter: DirectoryFilter): [Hospital!]!
@@ -822,6 +930,20 @@ type Query {
 
   """The signed-in patient's consents."""
   myConsents(includeInactive: Boolean = false): [Consent!]!
+
+  """Doctors: your own emergency accesses, newest first."""
+  myEmergencyAccesses(paging: Paging): [MyEmergencyAccess!]!
+
+  """
+  The hospitals you work at (doctors and hospital staff); empty for everyone else.
+  """
+  myHospitals: [Hospital!]!
+
+  """
+  Doctors: prescriptions you wrote, newest first, for patients whose prescriptions you may
+  still read. Each patient shown is audited.
+  """
+  myIssuedPrescriptions(paging: Paging): [IssuedPrescription!]!
   myNotifications(paging: Paging, unreadOnly: Boolean = false): [Notification!]!
 
   """The signed-in patient's own record."""
@@ -837,6 +959,11 @@ type Query {
   """
   patientsSharedWithMe: [SharedPatient!]!
   pharmacies(filter: DirectoryFilter): [Pharmacy!]!
+
+  """
+  Pharmacists: your pharmacy's dispensing register, newest first. Viewing it is audited.
+  """
+  pharmacyDispensations(paging: Paging): [PharmacyDispensation!]!
 
   """
   Pharmacists: look up the prescription the patient presents. Every lookup is audited.

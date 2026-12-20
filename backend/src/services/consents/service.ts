@@ -7,10 +7,10 @@ import { z } from 'zod';
 import { db } from '../../db/client.js';
 import { breakGlassAccesses, consents, doctors, hospitals, patients, pharmacies, users } from '../../db/schema/index.js';
 import { AppError, badInput } from '../../graphql/errors.js';
-import { RECORD_CATEGORIES, type RecordCategory } from '../authz/policy.js';
+import { RECORD_CATEGORIES, readableCategories, type RecordCategory } from '../authz/policy.js';
 import { notify } from '../notifications/index.js';
 import { audit, type Caller } from '../shared/caller.js';
-import { conflict, dateTime, notFound, parseInput, text, uuid } from '../shared/validation.js';
+import { conflict, dateTime, notFound, paging, parseInput, text, uuid } from '../shared/validation.js';
 
 const recordCategory = z.enum(RECORD_CATEGORIES as [RecordCategory, ...RecordCategory[]]);
 export const BREAK_GLASS_DEFAULT_MINUTES = 60;
@@ -105,6 +105,67 @@ export async function revokeConsent(caller: Caller, consentId: string) {
   return (await listConsents(patientId, { includeInactive: true })).find((c) => c.id === id)!;
 }
 
+const ChangeSchema = z.object({
+  id: uuid('consent id'),
+  scopes: z.array(recordCategory).min(1, 'Choose at least one part of your record, or stop sharing instead.').max(8),
+  expiresAt: dateTime('Expiry').nullish(),
+});
+
+/**
+ * Changes what an active consent covers or when it ends. In one transaction the old consent is
+ * revoked and a new one takes its place, so the history shows both and there is never a moment
+ * with neither (or both). The grantee is notified only when they can now see more.
+ */
+export async function changeConsent(caller: Caller, raw: unknown) {
+  const patientId = ownPatientId(caller);
+  const input = parseInput(ChangeSchema, raw);
+  if (input.expiresAt && input.expiresAt.getTime() <= Date.now()) throw badInput('Expiry must be in the future.', 'expiresAt');
+  const scopes = RECORD_CATEGORIES.filter((c) => input.scopes.includes(c));
+
+  const newId = await db.transaction(async (tx) => {
+    const [old] = await tx.select().from(consents).where(and(eq(consents.id, input.id), eq(consents.patientId, patientId))).for('update');
+    if (!old) throw notFound('Consent'); // also for someone else's consent: don't reveal it exists
+    if (old.status === 'revoked' || old.revokedAt) throw conflict('This consent has been revoked. Share again instead.');
+    if (old.expiresAt && old.expiresAt.getTime() <= Date.now()) throw conflict('This consent has expired. Share again instead.');
+    const granteeType = old.granteeType as 'doctor' | 'hospital' | 'pharmacy';
+    const granteeId = old.granteeDoctorId ?? old.granteeHospitalId ?? old.granteePharmacyId!;
+    const grantee = await resolveGrantee(granteeType, granteeId);
+
+    await tx.update(consents).set({ status: 'revoked', revokedAt: new Date() }).where(eq(consents.id, old.id));
+    const [c] = await tx
+      .insert(consents)
+      .values({
+        patientId,
+        granteeType,
+        granteeDoctorId: old.granteeDoctorId,
+        granteeHospitalId: old.granteeHospitalId,
+        granteePharmacyId: old.granteePharmacyId,
+        scopes,
+        expiresAt: input.expiresAt ?? null,
+        createdBy: caller.actor.userId,
+      })
+      .returning({ id: consents.id });
+    await audit(tx, caller, {
+      action: 'consent_changed',
+      entityType: 'consent',
+      entityId: c!.id,
+      patientId,
+      details: { replaces: old.id, granteeType, granteeId, scopes, previousScopes: old.scopes, expiresAt: input.expiresAt ?? null },
+    });
+    const added = scopes.filter((s) => !old.scopes.includes(s));
+    if (added.length) {
+      await notify(tx, grantee.userId, {
+        type: 'consent',
+        title: 'A patient shared more of their record with you',
+        body: `You can now also see: ${added.join(', ').replaceAll('_', ' ')}.`,
+        data: { consentId: c!.id },
+      });
+    }
+    return c!.id;
+  });
+  return (await listConsents(patientId, { includeInactive: true })).find((c) => c.id === newId)!;
+}
+
 /** A patient's consents with the grantee's name; expired ones show status `expired`. */
 export async function listConsents(patientId: string, opts: { includeInactive: boolean }) {
   const rows = await db
@@ -181,4 +242,39 @@ export async function invokeBreakGlass(caller: Caller, raw: unknown) {
     });
     return row!;
   });
+}
+
+/**
+ * The signed-in doctor's own emergency accesses, newest first. The patient's name is shown only
+ * while the doctor may still read their personal details (the access is open, or they share).
+ */
+export async function myEmergencyAccesses(caller: Caller, raw: unknown) {
+  if (caller.actor.role !== 'doctor') throw new AppError('FORBIDDEN', 'Only doctors can use emergency access.');
+  const page = parseInput(paging, raw ?? {});
+  const rows = await db
+    .select({ access: breakGlassAccesses, firstName: patients.firstName, lastName: patients.lastName })
+    .from(breakGlassAccesses)
+    .innerJoin(patients, eq(patients.id, breakGlassAccesses.patientId))
+    .where(eq(breakGlassAccesses.userId, caller.actor.userId))
+    .orderBy(desc(breakGlassAccesses.startedAt))
+    .limit(page.limit)
+    .offset(page.offset);
+  const readable = new Map<string, boolean>();
+  for (const { access } of rows) {
+    if (!readable.has(access.patientId)) {
+      readable.set(access.patientId, (await readableCategories(caller.actor, access.patientId)).includes('demographics'));
+    }
+  }
+  const now = Date.now();
+  return rows.map(({ access, firstName, lastName }) => ({
+    id: access.id,
+    patientId: access.patientId,
+    patientName: readable.get(access.patientId) ? `${firstName} ${lastName}` : null,
+    reason: access.reason,
+    startedAt: access.startedAt,
+    expiresAt: access.expiresAt,
+    active: access.expiresAt.getTime() > now,
+    reviewedAt: access.reviewedAt,
+    reviewOutcome: access.reviewOutcome,
+  }));
 }

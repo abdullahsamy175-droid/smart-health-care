@@ -68,7 +68,25 @@ export const consentsTypeDefs = /* GraphQL */ `
     createdAt: DateTime!
   }
 
+  "One of the signed-in doctor's own emergency accesses."
+  type MyEmergencyAccess {
+    id: ID!
+    patientId: ID!
+    "Only while you may still read the patient's personal details"
+    patientName: String
+    reason: String!
+    startedAt: DateTime!
+    expiresAt: DateTime!
+    "True until it expires"
+    active: Boolean!
+    reviewedAt: DateTime
+    "justified or not_justified, with the reviewer's note"
+    reviewOutcome: String
+  }
+
   extend type Query {
+    "Doctors: your own emergency accesses, newest first."
+    myEmergencyAccesses(paging: Paging): [MyEmergencyAccess!]!
     "The signed-in patient's consents."
     myConsents(includeInactive: Boolean = false): [Consent!]!
     "Who opened or changed my record, newest first (patients)."
@@ -80,6 +98,11 @@ export const consentsTypeDefs = /* GraphQL */ `
     grantConsent(input: GrantConsentInput!): Consent!
     "Takes effect on the grantee's next request."
     revokeConsent(id: ID!): Consent!
+    """
+    Changes which parts an active consent covers, or when it ends. The old consent is revoked and
+    the returned one replaces it, in one step. The grantee is notified only if they can see more.
+    """
+    changeConsent(id: ID!, scopes: [RecordCategory!]!, expiresAt: DateTime): Consent!
     """
     Doctors only: emergency access to a patient's record without consent, for durationMinutes
     (default 60, max 240). The reason is required, audited, shown to an admin for review, and the
@@ -113,6 +136,8 @@ export const consentsResolvers = {
         };
       });
     },
+    myEmergencyAccesses: async (_: unknown, a: { paging?: unknown }, ctx: Ctx) =>
+      consentsService.myEmergencyAccesses(await caller(ctx, 'break_glass:invoke'), a.paging),
     myNotifications: async (_: unknown, a: { unreadOnly?: boolean; paging?: unknown }, ctx: Ctx) => {
       const auth = requireAuth(ctx);
       const p = parseInput(pagingSchema, a.paging ?? {});
@@ -124,6 +149,8 @@ export const consentsResolvers = {
       consentsService.grantConsent(await caller(ctx, 'consent:manage_own'), a.input),
     revokeConsent: async (_: unknown, a: { id: string }, ctx: Ctx) =>
       consentsService.revokeConsent(await caller(ctx, 'consent:manage_own'), a.id),
+    changeConsent: async (_: unknown, a: Record<string, unknown>, ctx: Ctx) =>
+      consentsService.changeConsent(await caller(ctx, 'consent:manage_own'), a),
     breakGlass: async (_: unknown, a: Record<string, unknown>, ctx: Ctx) =>
       consentsService.invokeBreakGlass(await caller(ctx, 'break_glass:invoke'), {
         ...a,

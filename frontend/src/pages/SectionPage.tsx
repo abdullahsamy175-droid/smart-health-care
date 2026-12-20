@@ -19,7 +19,7 @@ export function SectionPage() {
   const item = items.find((i) => (i.end ? pathname === i.to : pathname.startsWith(i.to))) ?? items[0]!;
   const isHome = item === items[0];
   const title = t(item.label);
-  const step = item.to === '/notifications' ? '3.3' : STEP[user.role];
+  const step = STEP[user.role];
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeProblem, emailProblem, nationalIdProblem, newPasswordProblem, normalizeDigits } from './validation';
+import { codeProblem, emailProblem, nationalIdProblem, newPasswordProblem, normalizeDigits, normalizePhone, phoneProblem } from './validation';
 
 describe('normalizeDigits', () => {
   it('turns Arabic-Indic digits into 0-9 and drops spaces and dashes', () => {
@@ -35,5 +35,16 @@ describe('form rules', () => {
     expect(newPasswordProblem('é'.repeat(37) + '1')).toBe('passwordLong'); // 75 bytes
     expect(codeProblem('٠٢٧ ٥٢٢')).toBeUndefined();
     expect(codeProblem('12345')).toBe('codeFormat');
+  });
+});
+
+describe('phone numbers', () => {
+  it('accepts the ways people write them, and stores digits only', () => {
+    expect(normalizePhone('٠١٠ ١٢٣٤-٥٦٧٨')).toBe('01012345678');
+    expect(normalizePhone('+20 (10) 1234 5678')).toBe('+201012345678');
+    expect(phoneProblem('')).toBeUndefined();
+    expect(phoneProblem('010 1234 5678')).toBeUndefined();
+    expect(phoneProblem('12345')).toBe('phoneInvalid');
+    expect(phoneProblem('010-call-me')).toBe('phoneInvalid');
   });
 });

@@ -1,5 +1,6 @@
 import { LoaderCircle, type LucideIcon } from 'lucide-react';
 import type { ButtonHTMLAttributes } from 'react';
+import { Link, type LinkProps } from 'react-router';
 import { cx } from './cx';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -24,6 +25,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: LucideIcon;
 }
 
+const base = cx(
+  'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors',
+  'disabled:cursor-not-allowed disabled:opacity-55',
+);
+
+/** A link that looks like a button: for moving to another page ("Open record"), not for actions. */
+export function ButtonLink({ variant = 'primary', size = 'md', icon: Icon, className, children, ...rest }: LinkProps & { variant?: ButtonVariant; size?: keyof typeof sizes; icon?: LucideIcon }) {
+  return (
+    <Link className={cx(base, variants[variant], sizes[size], className)} {...rest}>
+      {Icon && <Icon aria-hidden className="size-4" />}
+      {children}
+    </Link>
+  );
+}
+
 export function Button({ variant = 'primary', size = 'md', loading = false, icon: Icon, className, children, disabled, type = 'button', ...rest }: ButtonProps) {
   return (
     <button
@@ -31,8 +47,7 @@ export function Button({ variant = 'primary', size = 'md', loading = false, icon
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors',
-        'disabled:cursor-not-allowed disabled:opacity-55',
+        base,
         variants[variant],
         sizes[size],
         className,

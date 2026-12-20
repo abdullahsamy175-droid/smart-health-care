@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Eye, EyeOff, OctagonAlert } from 'lucide-react';
-import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
 
@@ -59,21 +59,33 @@ export type TextFieldProps = FieldFrameProps &
   Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'id'> & {
     /** Classes for the input itself (className styles the whole field), e.g. a short width for a code. */
     inputClassName?: string;
+    /** A button beside the input (e.g. Find), kept level with it however the hint wraps. */
+    action?: ReactNode;
   };
 
-export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField({ label, hint, error, optional, className, inputClassName, ...input }, ref) {
+export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField({ label, hint, error, optional, className, inputClassName, action, ...input }, ref) {
   const ids = useFieldIds(error, hint);
+  const control = (
+    <input
+      ref={ref}
+      id={ids.id}
+      required={!optional}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={ids.describedBy}
+      className={cx(controlClass, error ? 'border-critical-700' : 'border-control-line', inputClassName)}
+      {...input}
+    />
+  );
   return (
     <Frame {...ids} label={label} hint={hint} error={error} optional={optional} className={className}>
-      <input
-        ref={ref}
-        id={ids.id}
-        required={!optional}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={ids.describedBy}
-        className={cx(controlClass, error ? 'border-critical-700' : 'border-control-line', inputClassName)}
-        {...input}
-      />
+      {action ? (
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">{control}</div>
+          {action}
+        </div>
+      ) : (
+        control
+      )}
     </Frame>
   );
 });
@@ -175,3 +187,49 @@ export function SelectField({ label, hint, error, optional, className, children,
     </Frame>
   );
 }
+
+export type TextAreaFieldProps = FieldFrameProps & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'id'>;
+
+/** Several lines of text: clinical notes, a reason. Grows with what is typed, up to a limit. */
+export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>(function TextAreaField({ label, hint, error, optional, className, rows = 3, ...textarea }, ref) {
+  const ids = useFieldIds(error, hint);
+  return (
+    <Frame {...ids} label={label} hint={hint} error={error} optional={optional} className={className}>
+      <textarea
+        ref={ref}
+        id={ids.id}
+        rows={rows}
+        required={!optional}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={ids.describedBy}
+        className={cx(controlClass, 'h-auto min-h-[5.5rem] py-2.5 [field-sizing:content] max-h-72', error ? 'border-critical-700' : 'border-control-line')}
+        {...textarea}
+      />
+    </Frame>
+  );
+});
+
+export type FileFieldProps = FieldFrameProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'id' | 'type'>;
+
+/** Choosing a file to upload: the browser's own picker, styled to match the other fields. */
+export const FileField = forwardRef<HTMLInputElement, FileFieldProps>(function FileField({ label, hint, error, optional, className, ...input }, ref) {
+  const ids = useFieldIds(error, hint);
+  return (
+    <Frame {...ids} label={label} hint={hint} error={error} optional={optional} className={className}>
+      <input
+        ref={ref}
+        id={ids.id}
+        type="file"
+        required={!optional}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={ids.describedBy}
+        className={cx(
+          'w-full cursor-pointer rounded-md border bg-surface pe-3 text-base text-ink transition-colors hover:border-ink-muted',
+          'file:me-3 file:h-11 file:cursor-pointer file:border-0 file:border-e file:border-control-line file:bg-ground file:px-4 file:text-[0.9375rem] file:font-medium file:text-ink',
+          error ? 'border-critical-700' : 'border-control-line',
+        )}
+        {...input}
+      />
+    </Frame>
+  );
+});

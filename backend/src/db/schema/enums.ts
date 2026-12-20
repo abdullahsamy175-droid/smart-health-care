@@ -66,6 +66,7 @@ export const auditAction = pgEnum('audit_action', [
   'session_revoked',
   'consent_granted',
   'consent_revoked',
+  'consent_changed',
   'break_glass',
   'emergency_access',
   'dispense',
