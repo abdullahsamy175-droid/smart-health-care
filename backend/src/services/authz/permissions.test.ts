@@ -10,7 +10,6 @@ import { can, PERMISSIONS, permissionsFor, requirePermission, ROLE_PERMISSIONS }
 const EXPECTED: Record<Role, string[]> = {
   patient: [
     'access_log:read_own',
-    'ai:symptom_check',
     'appointment:book_own',
     'consent:manage_own',
     'emergency_card:manage_own',
@@ -18,8 +17,6 @@ const EXPECTED: Record<Role, string[]> = {
     'reminder:manage_own',
   ],
   doctor: [
-    'ai:interaction_check',
-    'ai:symptom_check',
     'allergy:record',
     'appointment:manage',
     'break_glass:invoke',
@@ -42,7 +39,7 @@ const EXPECTED: Record<Role, string[]> = {
     'patient:search',
     'record:read_patient',
   ],
-  pharmacist: ['ai:interaction_check', 'prescription:dispense', 'prescription:view_by_code', 'record:read_patient'],
+  pharmacist: ['prescription:dispense', 'prescription:view_by_code', 'record:read_patient'],
   admin: ['audit:read', 'break_glass:review', 'organization:manage', 'stats:read_anonymized', 'user:manage'],
 };
 

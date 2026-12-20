@@ -1,4 +1,4 @@
-import { useMutation } from '@apollo/client/react';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { FolderOpen, UserPlus } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,9 @@ import { RegisterAtIntakeMutation } from '../../hospital/documents';
 import { useMyHospital } from '../../hospital/useMyHospital';
 import { readError } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
+import { SharedWithMeQuery } from '../../record/documents';
 import { PatientFinder, type Lookup } from '../../record/PatientFinder';
+import { ClinicGlance } from '../clinic/ClinicGlance';
 import { useSectionList } from '../../record/useSectionList';
 import { Alert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
@@ -29,10 +31,17 @@ export function IntakePage() {
   const hospital = useMyHospital();
   // The National ID to register, once a search found no one. Kept outside the announced result.
   const [toRegister, setToRegister] = useState<string | null>(null);
+  const shared = useQuery(SharedWithMeQuery, { fetchPolicy: 'cache-and-network' });
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={t('hospital.intake.title')} description={t('hospital.intake.intro')} />
+      <ClinicGlance
+        sharingCount={shared.error && !shared.data ? 0 : shared.data?.patientsSharedWithMe.length}
+        sharingLabel={t('glance.sharingHospital')}
+        sharingTo="/hospital/patients"
+        appointmentsPath="/hospital/appointments"
+      />
 
       <section aria-labelledby="find-heading" className="rounded-lg border border-line bg-surface p-5">
         <h2 id="find-heading" className="mb-4 text-lg font-semibold">

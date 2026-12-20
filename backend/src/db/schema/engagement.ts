@@ -93,22 +93,3 @@ export const notifications = pgTable(
     index('notifications_user_unread_idx').on(t.userId).where(sql`${t.readAt} IS NULL`),
   ],
 );
-
-/** AI symptom-checker runs (FR4.1). Results are advisory and labelled as computer-assisted. */
-export const symptomChecks = pgTable(
-  'symptom_checks',
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    userId: uuid()
-      .notNull()
-      .references(() => users.id, { onDelete: 'restrict' }),
-    patientId: uuid().references(() => patients.id, { onDelete: 'restrict' }),
-    /** De-identified inputs only: symptoms, age band, sex. */
-    input: jsonb().notNull(),
-    result: jsonb(),
-    status: checkStatus().notNull(),
-    modelVersion: text(),
-    createdAt: createdAt(),
-  },
-  (t) => [index('symptom_checks_user_idx').on(t.userId), index('symptom_checks_patient_idx').on(t.patientId)],
-);

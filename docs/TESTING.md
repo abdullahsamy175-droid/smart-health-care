@@ -20,7 +20,7 @@ test files go to a temporary folder, which is emptied on every run.
 
 ## What is covered
 
-295 tests, verified 2026-12-20. Coverage: 93.4% of lines, 81.2% of branches, 96.0% of functions.
+298 tests, verified 2026-12-20. Coverage: 93.0% of lines, 81.3% of branches, 95.9% of functions.
 
 | Area | Tests check |
 |---|---|
@@ -36,6 +36,7 @@ test files go to a temporary folder, which is emptied on every run.
 | Administration | Staff invitations, suspension and reactivation, hospital membership changing a doctor's access immediately, user and audit search |
 | Commands | `admin:create`, `audit:verify` and `db:seed`, run as real processes, with their exit codes |
 | Demo seed | Builds the whole demo world through the services, every account signs in, the audit chain verifies |
+| Test patients | `db:seed:patients`: 100 valid, unique, generated National IDs that match each birth date and sex and differ from the demo ones; refuses without the demo world; a rerun adds nothing; a test patient signs in and has their record; staff bells aren't flooded; the audit chain verifies |
 
 **Not covered automatically:**
 - `src/server.ts`, which only starts the process; the dev-server checks at the end of each step exercise it.

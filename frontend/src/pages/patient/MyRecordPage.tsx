@@ -13,6 +13,7 @@ import { Button } from '../../ui/Button';
 import { IdentityBand } from '../../ui/IdentityBand';
 import { Tabs } from '../../ui/Tabs';
 import { ContactDialog } from './ContactDialog';
+import { PatientGlance } from './PatientGlance';
 
 /** A patient's own record: who they are, what to know first, then each part in a tab. */
 export function MyRecordPage() {
@@ -45,6 +46,8 @@ export function MyRecordPage() {
           criticalFacts={hasCriticalFacts ? <CriticalFacts allergies={record.allergies ?? []} conditions={record.chronicConditions ?? []} /> : undefined}
         />
       )}
+
+      <PatientGlance prescriptions={record.prescriptions} />
 
       {saved && <Alert tone="success" title={t('record.contactSaved')} announce />}
 

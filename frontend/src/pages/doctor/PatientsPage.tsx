@@ -6,17 +6,15 @@ import { useLocation } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import { PageError } from '../../app/PageStatus';
 import { SharedWithMeQuery } from '../../doctor/documents';
-import type { SharedWithMeQuery as SharedResult } from '../../gql/graphql';
-import { formatDate, formatTime } from '../../lib/format';
+import { formatTime } from '../../lib/format';
 import { useSectionList } from '../../record/useSectionList';
 import { Alert } from '../../ui/Alert';
 import { Button, ButtonLink } from '../../ui/Button';
 import { ageOn } from '../../ui/IdentityBand';
-import { DataTable, type Column } from '../../ui/Table';
 import { BreakGlassDialog, type BreakGlassTarget } from './BreakGlassDialog';
 import { PatientFinder, type Lookup } from '../../record/PatientFinder';
-
-type Shared = SharedResult['patientsSharedWithMe'][number];
+import { SharedPatientsList } from '../../record/SharedPatientsList';
+import { ClinicGlance } from '../clinic/ClinicGlance';
 
 /** The doctor's home: find a patient by National ID, or open a record someone shares. */
 export function PatientsPage() {
@@ -25,32 +23,11 @@ export function PatientsPage() {
   const fromBar = (location.state as { nationalId?: string } | null)?.nationalId;
   const { data, loading, error, refetch } = useQuery(SharedWithMeQuery, { fetchPolicy: 'cache-and-network' });
   const [emergency, setEmergency] = useState<BreakGlassTarget | null>(null);
-  const sectionList = useSectionList();
-
-  const shared = [...(data?.patientsSharedWithMe ?? [])].sort((a, b) => (a.displayName ?? '\uffff').localeCompare(b.displayName ?? '\uffff'));
-  const columns: Column<Shared>[] = [
-    {
-      key: 'patient',
-      header: t('doctor.patients.columns.patient'),
-      cell: (r) => (r.displayName ? <span className="font-medium">{r.displayName}</span> : <span className="text-ink-muted">{t('doctor.patients.nameHidden')}</span>),
-      sortValue: (r) => r.displayName ?? '\uffff',
-    },
-    { key: 'sections', header: t('doctor.patients.columns.sections'), cell: (r) => sectionList(r.sections) },
-    { key: 'until', header: t('doctor.patients.columns.until'), cell: (r) => (r.expiresAt ? formatDate(r.expiresAt) : t('doctor.patients.noEnd')), nowrap: true },
-    {
-      key: 'record',
-      header: t('doctor.patients.columns.record'),
-      cell: (r) => (
-        <ButtonLink size="sm" variant="secondary" icon={FolderOpen} to={`/doctor/patients/${r.patientId}`} aria-label={t('doctor.patients.openRecordOf', { name: r.displayName ?? t('doctor.patients.nameHidden') })}>
-          {t('doctor.patients.openRecord')}
-        </ButtonLink>
-      ),
-    },
-  ];
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={t('doctor.patients.title')} description={t('doctor.patients.intro')} />
+      <ClinicGlance sharingCount={data?.patientsSharedWithMe.length} sharingLabel={t('glance.sharing')} sharingTo="#shared-heading" appointmentsPath="/doctor/appointments" />
 
       <section aria-labelledby="find-heading" className="rounded-lg border border-line bg-surface p-5">
         <h2 id="find-heading" className="mb-4 text-lg font-semibold">
@@ -61,16 +38,21 @@ export function PatientsPage() {
         </PatientFinder>
       </section>
 
-      <div className="flex flex-col gap-3">
-        <h2 id="shared-heading" className="text-lg font-semibold">
-          {t('doctor.patients.sharedHeading')}
-        </h2>
-        {error && !data ? (
-          <PageError error={error} onRetry={() => void refetch()} />
-        ) : (
-          <DataTable caption={t('doctor.patients.sharedHeading')} captionHidden columns={columns} rows={shared} rowKey={(r) => r.patientId} loading={loading && !data} emptyMessage={t('doctor.patients.sharedEmpty')} stackTitle="patient" />
-        )}
-      </div>
+      {error && !data ? (
+        <PageError error={error} onRetry={() => void refetch()} />
+      ) : (
+        <SharedPatientsList
+          headingId="shared-heading"
+          heading={t('doctor.patients.sharedHeading')}
+          rows={data?.patientsSharedWithMe ?? []}
+          loading={loading && !data}
+          recordPath={(id) => `/doctor/patients/${id}`}
+          openLabelOf={(name) => t('doctor.patients.openRecordOf', { name })}
+          nameHidden={t('doctor.patients.nameHidden')}
+          emptyMessage={t('doctor.patients.sharedEmpty')}
+          noMatchHint={t('doctor.patients.noMatchHint')}
+        />
+      )}
 
       <BreakGlassDialog target={emergency} onClose={() => setEmergency(null)} />
     </div>

@@ -28,7 +28,7 @@ import { audit, type Caller } from '../shared/caller.js';
 import { conflict, notFound, optionalText, paging as pagingSchema, parseInput, text, uuid } from '../shared/validation.js';
 import { newPrescriptionCode, normalizePrescriptionCode, signPrescription, verifyPrescriptionSignature } from './codes.js';
 
-// ── Safety rules (deterministic; the AI check is added in the AI phase) ─────
+// ── Safety rules (deterministic) ───────────────────────────────────────────
 
 type Severity = 'none' | 'minor' | 'moderate' | 'major' | 'contraindicated';
 const RANK: Record<Severity, number> = { none: 0, minor: 1, moderate: 2, major: 3, contraindicated: 4 };

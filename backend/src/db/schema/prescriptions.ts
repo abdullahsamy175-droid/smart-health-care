@@ -98,9 +98,9 @@ export const prescriptionDispensations = pgTable(
 );
 
 /**
- * Drug–drug / drug–allergy check run when a prescription is written (FR3.3, FR4.2).
- * Saved in the same transaction as the prescription. `engine` says whether the AI
- * service answered or only the deterministic rules ran.
+ * Safety check run when a prescription is written (FR3.3): drug allergies, duplicates and
+ * medicines already being taken. Saved in the same transaction as the prescription.
+ * `engine` is always `rules` (the checks are deterministic).
  */
 export const interactionChecks = pgTable(
   'interaction_checks',
@@ -115,8 +115,7 @@ export const interactionChecks = pgTable(
       .references(() => users.id, { onDelete: 'restrict' }),
     status: checkStatus().notNull(),
     highestSeverity: interactionSeverity().notNull().default('none'),
-    engine: text().notNull(), // 'rules' | 'rules+ai'
-    modelVersion: text(),
+    engine: text().notNull(), // 'rules'
     /** [{ type, severity, drugs, message, source }] */
     findings: jsonb().notNull().default(sql`'[]'::jsonb`),
     /** A doctor who proceeds despite a warning must give a reason. */

@@ -49,7 +49,7 @@ Emergency access exists but is always visible to the patient and reviewed by an 
 - Prescriptions carry a code (`RX-XXXX-XXXX-XXXX`) that the patient gives to the pharmacy.
 - Prescribing runs safety checks (allergy, duplicate, already prescribed); serious warnings need a
   written reason to override.
-- A separate mobile app comes in a later phase; the web app comes first.
+- A prototype: there is no separate mobile app; the web app is built to work on phones.
 
 ## Capabilities and Constraints
 
@@ -63,8 +63,8 @@ Emergency access exists but is always visible to the patient and reviewed by an 
 - Built in Phase 4: a unified history of each record, an emergency QR card that opens without
   signing in, appointments asked for by the patient and confirmed by the clinic, and in-app medicine
   reminders.
-- Planned later, not built: AI features (symptom checker, drug-interaction checks, Egyptian-Arabic
-  voice assistant); email and SMS delivery of reminders and appointment updates.
+- Not built: AI features (dropped; this is a prototype) and email or SMS delivery of reminders and
+  appointment updates (in-app notifications only).
 
 ## Brand Commitments
 

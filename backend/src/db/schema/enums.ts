@@ -16,7 +16,7 @@ export const diagnosisStatus = pgEnum('diagnosis_status', ['provisional', 'confi
 export const labReportStatus = pgEnum('lab_report_status', ['ordered', 'in_progress', 'completed', 'cancelled']);
 export const labResultFlag = pgEnum('lab_result_flag', ['normal', 'low', 'high', 'critical_low', 'critical_high', 'abnormal']);
 
-// ── Prescriptions and AI checks ───────────────────────────────────────────
+// ── Prescriptions and safety checks ──────────────────────────────────────
 export const prescriptionStatus = pgEnum('prescription_status', [
   'issued',
   'partially_dispensed',
@@ -25,7 +25,7 @@ export const prescriptionStatus = pgEnum('prescription_status', [
   'expired',
 ]);
 export const interactionSeverity = pgEnum('interaction_severity', ['none', 'minor', 'moderate', 'major', 'contraindicated']);
-/** `unavailable` = the AI service was down and only the deterministic rules ran (or none). */
+/** Result of a prescription safety check. `unavailable` is kept for older rows; the rule-based check always runs. */
 export const checkStatus = pgEnum('check_status', ['ok', 'warnings', 'unavailable']);
 
 // ── Access control ────────────────────────────────────────────────────────

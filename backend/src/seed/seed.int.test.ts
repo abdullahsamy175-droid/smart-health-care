@@ -1,12 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { eq, isNull, ne } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../db/client.js';
-import { auditLogs, breakGlassAccesses, consents, files, patients, prescriptions, users } from '../db/schema/index.js';
+import { auditLogs, breakGlassAccesses, consents, files, notifications, patients, prescriptions, users } from '../db/schema/index.js';
 import { verifyAuditChain } from '../services/audit/index.js';
 import { bootstrapAdmin } from '../services/admin/bootstrap.js';
 import { firstErrorCode, resetDatabase, startTestServer, type TestServer } from '../test/helpers.js';
 import { DEMO_PASSWORD, SeedRefusedError, demoNationalId, seedDemo } from './demo.js';
-import { isValidNationalId } from '../services/crypto/nationalId.js';
+import { isValidNationalId, parseNationalId } from '../services/crypto/nationalId.js';
+import { seedTestPatients, testPatients, TEST_PATIENT_COUNT } from './testPatients.js';
 
 let api: TestServer;
 beforeAll(async () => {
@@ -155,4 +156,61 @@ describe('demo seed (npm run db:seed)', () => {
     await expect(seedDemo()).rejects.toBeInstanceOf(SeedRefusedError);
     expect(await db.$count(users)).toBe(1);
   });
+});
+
+describe('test patients (npm run db:seed:patients)', () => {
+  // The demo seed's patients, from docs/SEED.md.
+  const DEMO_IDS = ['29003140190127', '28507022190217', '29811200290327', '25801091290417', '27205300190527', '30109172190617', '26612050190717', '28004220290827'];
+
+  it('makes 100 different, valid, synthetic National IDs that match each person', () => {
+    const list = testPatients();
+    expect(list).toHaveLength(TEST_PATIENT_COUNT);
+    expect(new Set(list.map((p) => p.nationalId)).size).toBe(100);
+    expect(new Set(list.map((p) => p.email)).size).toBe(100);
+    for (const p of list) {
+      expect(isValidNationalId(p.nationalId), p.nationalId).toBe(true);
+      const info = parseNationalId(p.nationalId);
+      expect(info.birthDate).toBe(p.birthDate);
+      expect(info.gender).toBe(p.gender);
+      expect(p.nationalId.slice(9, 10)).toBe('9'); // 9xx sequence, as in the demo seed
+      expect(p.nationalId.endsWith('7')).toBe(true);
+      expect(DEMO_IDS).not.toContain(p.nationalId);
+    }
+    expect(testPatients().map((p) => p.nationalId)).toEqual(list.map((p) => p.nationalId)); // same every run
+  });
+
+  it('refuses without the demo world', async () => {
+    await expect(seedTestPatients(2)).rejects.toBeInstanceOf(SeedRefusedError);
+    expect(await db.$count(users)).toBe(0);
+  });
+
+  it('adds the patients to the demo world, signed in and searchable, and a second run adds nothing', async () => {
+    await seedDemo();
+    const before = new Date();
+    const first = await seedTestPatients(7);
+    expect(first).toMatchObject({ created: 7, skipped: 0 });
+    expect(await seedTestPatients(7)).toMatchObject({ created: 0, skipped: 7 });
+
+    // Patient 7 shares with Nile Valley: Dr Amal recorded a visit, a diagnosis and a prescription.
+    const p7 = first.patients[6]!;
+    expect(p7).toMatchObject({ sharesWithNile: true, email: 'patient007@demo.test' });
+    const me = await api.gql(`{ myRecord { demographics { firstName bloodType phone } diagnoses { description } prescriptions { status } } }`, {}, { token: await token(p7.email) });
+    expect(me.data!.myRecord.demographics).toMatchObject({ firstName: p7.firstName, phone: '01000001007' });
+    expect(me.data!.myRecord.demographics.bloodType).not.toBe('unknown');
+    expect(me.data!.myRecord.diagnoses.map((d: { description: string }) => d.description)).toEqual([p7.condition!.name]);
+    expect(me.data!.myRecord.prescriptions).toHaveLength(1);
+
+    // A doctor finds any of them by National ID; the search is exact.
+    const karim = await token('dr.karim@demo.test');
+    const found = await api.gql(`query($n: String!) { findPatient(nationalId: $n) { found hasAccount } }`, { n: first.patients[1]!.nationalId }, { token: karim });
+    expect(found.data!.findPatient).toEqual({ found: true, hasAccount: true });
+
+    // Staff aren't flooded with share notifications; patients keep theirs.
+    const unread = await db.select().from(notifications).where(isNull(notifications.readAt));
+    const staff = new Set((await db.select({ id: users.id }).from(users).where(ne(users.role, 'patient'))).map((u) => u.id));
+    expect(unread.filter((n) => staff.has(n.userId) && n.createdAt >= before)).toHaveLength(0);
+    expect(unread.some((n) => !staff.has(n.userId) && n.createdAt >= before)).toBe(true);
+
+    expect((await verifyAuditChain()).valid).toBe(true);
+  }, 120_000);
 });

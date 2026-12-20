@@ -34,7 +34,6 @@ Conventions: UUID primary keys (`gen_random_uuid()`), `snake_case` columns, `tim
 | Engagement | `appointments` | Requests and bookings: the time the patient asked for (`requested_start`), the time agreed, the clinic's `response_note`, status and who cancelled. |
 | | `medication_reminders` | A patient's daily reminder times for one medicine on a prescription, in their time zone, from `starts_on` to `ends_on`; `last_sent_for` stops a time being sent twice. |
 | | `notifications` | In-app notifications. |
-| | `symptom_checks` | AI symptom-checker runs (de-identified input, advisory result). |
 | Audit | `audit_logs` | Append-only, SHA-256 hash-chained log of every access and change. |
 | | `audit_chain_head` | Single row holding the chain tip; locked by writers so the chain can't fork. |
 
@@ -53,13 +52,15 @@ Conventions: UUID primary keys (`gen_random_uuid()`), `snake_case` columns, `tim
 Migrations are in `backend/drizzle/`. `0004_phase4_card_appointments_reminders.sql` (Phase 4) adds
 `medication_reminders`, the card's `shows`, the appointment columns above and the `reminder`
 notification type; it only adds, so it applies to an existing database with `npm run db:migrate`.
+`0005_remove_ai.sql` drops the unused AI storage (`symptom_checks` and
+`interaction_checks.model_version`): the prototype has no AI features.
 
 ## Mapping from the earlier MongoDB design
 
 | MongoDB (before) | PostgreSQL (now) |
 |---|---|
 | Embedded arrays (allergies, conditions, prescription items, lab values, doctor's hospitals) | Child tables with foreign keys |
-| Free-form documents | Typed columns + enums + check constraints; `jsonb` only for AI findings and audit details |
+| Free-form documents | Typed columns + enums + check constraints; `jsonb` only for safety-check findings and audit details |
 | GridFS for lab files | `files` metadata table + storage interface (local folder in development) |
 | Insert-only DB user for the audit log | Database triggers + hash chain written inside transactions |
 | No multi-document transactions on the free tier | Prescription, interaction check and audit entry saved in one transaction |

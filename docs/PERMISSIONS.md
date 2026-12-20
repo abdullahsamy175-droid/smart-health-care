@@ -17,7 +17,6 @@ Changing any table below means changing the code **and** the expected tables in 
 | `appointment:book_own` | ✓ | | | | |
 | `reminder:manage_own` – medicine reminders | ✓ | | | | |
 | `access_log:read_own` – who viewed my record | ✓ | | | | |
-| `ai:symptom_check` | ✓ | ✓ | | | |
 | `patient:search` – find by National ID | | ✓ | ✓ | | |
 | `patient:register` – intake without an account | | ✓ | ✓ | | |
 | `record:read_patient` – read others' records (layer 2 decides what) | | ✓ | ✓ | ✓ | |
@@ -30,7 +29,6 @@ Changing any table below means changing the code **and** the expected tables in 
 | `prescription:create` / `prescription:cancel` | | ✓ | | | |
 | `appointment:manage` | | ✓ | ✓ | | |
 | `break_glass:invoke` – emergency access | | ✓ | | | |
-| `ai:interaction_check` | | ✓ | | ✓ | |
 | `prescription:view_by_code` / `prescription:dispense` | | | | ✓ | |
 | `user:manage`, `organization:manage` | | | | | ✓ |
 | `break_glass:review`, `audit:read`, `stats:read_anonymized` | | | | | ✓ |

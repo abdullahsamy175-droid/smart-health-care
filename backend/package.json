@@ -16,6 +16,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/scripts/seed.ts",
+    "db:seed:patients": "tsx src/scripts/seedTestPatients.ts",
     "audit:verify": "tsx src/scripts/verifyAuditChain.ts",
     "admin:create": "tsx src/scripts/createAdmin.ts",
     "schema:export": "tsx src/scripts/exportSchema.ts",

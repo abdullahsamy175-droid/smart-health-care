@@ -5,8 +5,10 @@ A unified, National-ID-linked health record platform for patients, doctors, hosp
 | Folder | What it is | Status |
 |---|---|---|
 | `backend/` | Node 22+ · Express 5 · Apollo Server 6 (GraphQL) · TypeScript · Drizzle ORM · PostgreSQL | Done (Phase 2) |
-| `frontend/` | React 19 · TypeScript · Vite · Tailwind 4 · Apollo Client 4 · React Router | In progress (Phase 3) |
-| `ai-service/` | Python FastAPI (drug interactions, symptom checker) | Phase 5 |
+| `frontend/` | React 19 · TypeScript · Vite · Tailwind 4 · Apollo Client 4 · React Router | Done (Phases 3–4) |
+
+This is a prototype for a graduation project, with synthetic data only. It has no AI features and
+no separate mobile app; the web app works on phones.
 
 Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md).
 
@@ -56,6 +58,7 @@ Open http://localhost:4000/graphql (Apollo Sandbox) and run:
 | `npm run db:generate` / `db:migrate` | Create a migration from schema changes / apply pending migrations |
 | `npm run db:studio` | Browse the database |
 | `npm run db:seed` | Fill an empty development database with synthetic demo data ([docs/SEED.md](docs/SEED.md)) |
+| `npm run db:seed:patients` | Add 100 synthetic test patients on top of the demo data ([docs/TEST_PATIENTS.md](docs/TEST_PATIENTS.md)) |
 | `npm run admin:create -- --email … --name "…"` | Create the first admin of a real installation ([docs/SEED.md](docs/SEED.md)) |
 | `npm run audit:verify` | Check the audit log's hash chain for tampering |
 | `npm run schema:export` | Write `schema.graphql`, which the frontend's types are generated from (run after changing the API) |

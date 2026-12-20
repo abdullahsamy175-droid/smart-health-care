@@ -33,9 +33,9 @@
 - The audit chain shows tampering but cannot prevent it: someone with full database access could rewrite the whole chain. Publishing the chain-head hash outside the database would catch that (not built yet).
 - Verification codes are printed to the dev server log (`DEV ONLY: one-time code`). A real email/SMS provider is chosen in Phase 7; production refuses to start sending until one is configured.
 - Known limitation: linking a self-registration to a hospital-created record by National ID needs identity proofing before real use.
-- Prescription safety rules are deterministic for now: drug allergy, duplicate in the prescription, and already on an active prescription. Drug–drug interactions need a data source and come with the AI phase.
+- Prescription safety rules are deterministic for now: drug allergy, duplicate in the prescription, and already on an active prescription. Drug–drug interactions would need a licensed data source; they are out of scope for the prototype.
 - Uploaded files are on local disk (`backend/uploads`, which git ignores) until deployment (Phase 7).
-- Deferred to their phases: appointments, the emergency QR card, AI features, anonymised statistics.
+- Deferred to their phases: appointments, the emergency QR card, anonymised statistics.
 
 **Phase 2 (backend) is complete.**
 
@@ -206,8 +206,21 @@ Decided 2026-12-20:
     - The shared script is now 822 kB (220 kB compressed), up from 779 kB; splitting it (see Phase 3) is still open.
     - The reminder scheduler runs inside the API process. With more than one server, each would check, and only one sends a given time, so nothing is sent twice; a separate worker would still be tidier.
 
-## Phases 5–8
-- [ ] AI
-- [ ] Security/testing
-- [ ] Final web app
-- [ ] Mobile
+## Phases 6–7
+Decided 2026-12-20: Smart HealthCare is a prototype. Phase 5 (AI: symptom checker, AI interaction
+check, voice assistant) and Phase 8 (mobile app) are dropped; the web app already works on phones.
+The unused AI storage (`symptom_checks`, `interaction_checks.model_version`) and the `ai:*`
+permissions were removed (migration `0005_remove_ai.sql`).
+
+- [x] Prototype clean-up, test patients and UI polish. Verified 2026-12-20.
+  - AI removed: the `symptom_checks` table, `interaction_checks.model_version` and the `ai:*` permissions (migration `0005_remove_ai.sql`, applied to the dev database after checking both were empty). Safety checks on prescriptions stay rule-based. README, PRODUCT, API, DATA_MODEL and PERMISSIONS no longer mention AI or a mobile app.
+  - 100 test patients: `npm run db:seed:patients` adds them on top of the demo data, through the same services as the app (so sharing, notifications and the audit log behave as for real sign-ups). Generated National IDs; the full list is in [TEST_PATIENTS.md](TEST_PATIENTS.md). Added to the dev database (100 added; audit chain intact, 955 entries).
+  - UI polish (ui-ux-pro-max review, keeping the current brand):
+    - Long patient lists (a doctor's "Shared with you" and the hospital's Patients page) have a count, a filter by name, "Whole record" in place of all eight parts, 20 rows at a time with "Show 20 more", and a no-match message that points to the National ID search.
+    - "At a glance" cards at the top of the patient's, doctor's and hospital desk's home pages: requests waiting for a reply, the next appointment, patients sharing; for patients, the next appointment, prescriptions ready to collect and medicine reminders. Each opens the page where it is dealt with.
+    - A pointer cursor on everything clickable (buttons, summaries, selects, labels).
+  - Tests: backend 298 pass (93.0% lines, 81.3% branches); frontend 186 component tests pass (the new list and cards, with axe); 19 end-to-end tests pass, including the accessibility sweep at 1280 px and 390 px. Type checks and the production build pass.
+  - Checked in the browser on the dev database as Dr Karim (55 shared patients: filter, no-match, Show more), Sara (desktop and 390 px, no sideways scrolling) and Mona (intake cards and the hospital list).
+
+- [ ] 6 Security and testing
+- [ ] 7 Final web app

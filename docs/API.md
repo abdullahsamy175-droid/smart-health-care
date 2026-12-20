@@ -211,6 +211,5 @@ storage is a deployment task for Phase 7.
 ## Not in this step
 
 These are deferred to their phases:
-- the AI symptom checker and AI interaction check (the rule-based safety check above already runs)
 - anonymised statistics
 - real email/SMS delivery (reminders and appointment updates are in-app notifications for now)

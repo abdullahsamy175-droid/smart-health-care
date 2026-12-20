@@ -110,6 +110,14 @@
   [data-on-bar] :focus-visible {
     outline-color: var(--color-focus-on-bar);
   }
+  /* Everything that can be clicked says so (Tailwind 4 leaves buttons with the arrow). */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  summary,
+  select:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
   /* Codes, IDs, dates and quantities line up */
   table,
   .tabular {

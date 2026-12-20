@@ -108,6 +108,28 @@ npm run db:migrate
 npm run db:seed
 ```
 
+### 100 more test patients
+
+For testing lists, search and sharing with more people, add 100 synthetic patients on top of the
+demo data:
+
+```powershell
+cd backend
+npm run db:seed:patients
+```
+
+It needs the demo data first (it uses Dr Amal, Dr Karim, Mona and the demo hospitals), and it can be
+run again: patients that are already there are skipped. They sign in as `patient001@demo.test` to
+`patient100@demo.test` with the same password, `Demo-Health-2026`. Their National IDs are generated:
+they follow the 14-digit format and match each birth date and sex, with sequence numbers 900–999
+and a fixed last digit 7 (not a real check digit). Every third one shares their whole record with
+Nile Valley and has a diagnosis there, with some allergies and prescriptions; others share part of
+it with Dr Karim or Alexandria Coastal, and 40 share with nobody. The full list, with every National ID, is in
+[TEST_PATIENTS.md](TEST_PATIENTS.md).
+
+The staff's share notifications from this command are marked read, so their bells aren't flooded.
+The demo seed and the automated tests don't include these patients.
+
 ## The first admin (real deployments)
 
 A real installation starts with no accounts, and only an admin can create staff. Create the first

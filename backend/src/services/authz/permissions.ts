@@ -35,9 +35,6 @@ export const PERMISSIONS = [
   // Clinical operations
   'appointment:manage',
   'break_glass:invoke',
-  // AI
-  'ai:symptom_check',
-  'ai:interaction_check',
   // Administration (no access to clinical content)
   'user:manage',
   'organization:manage',
@@ -57,7 +54,6 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'appointment:book_own',
     'reminder:manage_own',
     'access_log:read_own',
-    'ai:symptom_check',
   ],
   doctor: [
     'patient:search',
@@ -73,8 +69,6 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'prescription:cancel',
     'appointment:manage',
     'break_glass:invoke',
-    'ai:symptom_check',
-    'ai:interaction_check',
   ],
   hospital_staff: [
     'patient:search',
@@ -84,7 +78,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'lab:upload_result',
     'appointment:manage',
   ],
-  pharmacist: ['record:read_patient', 'prescription:view_by_code', 'prescription:dispense', 'ai:interaction_check'],
+  pharmacist: ['record:read_patient', 'prescription:view_by_code', 'prescription:dispense'],
   admin: ['user:manage', 'organization:manage', 'break_glass:review', 'audit:read', 'stats:read_anonymized'],
 };
 
